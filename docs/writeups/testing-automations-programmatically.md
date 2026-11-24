@@ -22,7 +22,7 @@ Building and running simulations can be tedious. Every run involves things you s
 
 It can also be flaky: some steps might involve the companion app and a push notification fighting your phone's lock screen, causing annoying interferences. I've spent an evening chasing what looked like a bug with an automation, but it turned out to be a Live Activity that iOS didn't start.
 
-The suppression logic (e.g. not to send a real panic) is itself code that requires testing. Every outward-facing step needs a guard that checks the simulation mode, and each of these guards is a place where the rehearsal and the real procedure can drift apart. An incorrectly implemented simulation mode flag could suppress a real dispatch.
+The suppression logic (e.g. not to send a real panic) is itself code that requires testing. Every outward-facing step needs a guard that checks the simulation mode, and each of these guards is a place where the simulation and the real procedure can drift apart. An incorrectly implemented simulation mode flag could suppress a real dispatch.
 
 But, it's still the only way to see a real push notification with its action buttons, so I kept it.
 
@@ -83,11 +83,11 @@ async def test_panic_is_raised_when_the_countdown_expires(
 
 The timer is real, set up from my actual HA YAML package file, and it fires a real `timer.finished` event. It's the one thing here whose behaviour over time needs checking. Mocking it would leave nothing to test. The `exclude` exists for the same reason: if you stub an entity and also set up the integration that owns the domain, HA will resolve the collision by renaming one of them to `timer.smoke_escalation_2`. Your test might then drive a different entity to the one the automation watches, and pass for the wrong reason.
 
-In this case `script.escalate_smoke_alarm` is mocked. `async_mock_service` is provided by the HA testing library and swaps it for a recorder, so the call is logged and nothing else. I'm asserting on intent: it tried to escalate, exactly once, without reaching the alarm control panel for real to raise a real panic.
+In this case `script.escalate_smoke_alarm` is mocked. `async_mock_service` is provided by the HA testing library and swaps it for a recorder, so the call is logged and nothing else. I'm asserting on intent: it tried to escalate, exactly once, and never reached the panel to raise a real panic.
 
-The 91 seconds pass in about a millisecond, because `settle` uses a frozen clock. There are various countdowns applicable to this smoke escalation process (this 90 second countdown and another 3 minute one), none of them costing you the true delay while testing. These are scenarios you have to sit through when testing manually (or add another manual step to manipulate a running timer).
+The 91 seconds pass in about a millisecond, because `settle` uses a frozen clock. The escalation has two countdowns, this 90 second one and a 3 minute one, and neither costs me the wait. Manually, you sit through both, or you add a step to fiddle with a running timer.
 
-That first line, `load_states`, is doing more than it looks. An automation reads entities it does not own, and in a bare test instance none of them exist. Each automation gets a fixture file listing every entity it reads, in the state it reads them in before anything happens (essentially the pre-conditions):
+That first line, `load_states`, is doing more than it appears to. An automation reads entities it doesn't own, and in a bare test instance none of them exist. Each automation gets a fixture file listing every entity it reads, in the state it reads them in before anything happens (essentially the pre-conditions):
 
 ```yaml
 sensor.smoke_detectors_in_alarm:
@@ -115,16 +115,14 @@ button.home_user_panic:
   state: unknown
 ```
 
-I think of that file as the automation's contract: everything it depends on, written down in one place. Keeping it honest is a bit of discipline, but it pays twice. Writing it forces you to notice what an automation actually reads. And the starting values matter as much as the ones a test sets later, because triggers fire on a change rather than on a value: if the fixture already says `on`, setting it to `on` in the test does nothing, and you get a test that passes because nothing happened.
+I think of that file as the automation's contract: everything it depends on, written down in one place. Keeping it honest is a bit of discipline. Writing it forces you to notice what an automation actually reads, and the starting values matter as much as the ones a test sets later, because triggers fire on a change rather than on a value: if the fixture already says `on`, setting it to `on` in the test does nothing, and you get a test that passes because nothing happened.
 
-Otherwise, these four helpers (defined in `conftest.py`) do nearly all the work:
+These four helpers, defined in `conftest.py`, do nearly all the work:
 
-- `load_states(name)` seeds the state machine from a YAML file listing every entity the automation reads, in the state it reads them in beforehand. In other words, it's a test fixture defined in YAML. Triggers are edge-triggered, so the previous state matters as much as the one you set.
+- `load_states(name)` seeds the state machine from the fixture file above.
 - `setup_automation(package, id)` sets up exactly one automation, by its `id`, out of `home_assistant/packages/<package>.yaml`.
 - `setup_domain(package, domain)` sets up a whole domain for real, as configured in a production HA instance. I use it for dependencies whose behaviour over time is part of what I'm testing, which in practice means timers.
 - `settle(ahead)` moves the clock forward and lets everything it wakes up finish.
-
-In short: stub what the automation reads, mock what it calls, and make real anything whose behaviour over time is under test.
 
 You can see my [full suite of tests](https://github.com/parautenbach/Home-Automation/tree/master/tests) on GitHub, and [the tests for the smoke escalation](https://github.com/parautenbach/Home-Automation/blob/master/tests/packages/test_safety.py) specifically.
 
@@ -133,6 +131,8 @@ You can see my [full suite of tests](https://github.com/parautenbach/Home-Automa
 A green suite tells you your tests pass, but not that they'd notice if your config stopped meaning what you intended. The YAML can be perfectly valid and still be wrong.
 
 So, I asked Claude to write a small mutation tester. It loads the package, breaks one thing at a time (drops a condition, drops an action, flips an `and` to an `or`, flips a state, tweaks a threshold, etc.) reruns the suite, and reports every mutation that went uncaught. Those are the survivors, and each one is either a path no test covers or config that makes no difference. The off-the-shelf tools like mutmut and cosmic-ray mutate Python source, which here is only the harness, so this custom one walks the loaded YAML instead.
+
+It killed 62 of 97 mutations when I first ran it. I went back to the 35 survivors and two of them turned out to matter: both cancellation automations send their own notification instead of calling the shared cancel script, so each has to clear the run record itself, and nothing checked that they did. I gained four more tests with that, so it now kills 66 of 97 and leaves 31 survivors. Eleven of the 31 are cases where the mutation was to drop the notification calls, which I've chosen to ignore, because I learn nothing useful from it (I assumed that I'd know if I didn't receive the notifications).
 
 What it prints is a list of what it got away with:
 
@@ -151,17 +151,11 @@ Alert When Smoke Detected
 killed 66/97 evaluated (0 skipped as invalid)
 ```
 
-It killed 62 of 97 mutations when I first ran it. I went back to the 35 survivors and two of them turned out to matter: both cancellation automations send their own notification instead of calling the shared cancel script, so each has to clear the test-run record for the simulation mode itself, and nothing checked that they did. I gained four more tests with that, so it now kills 66 of 97 and leaves 31 survivors. Eleven of those are cases where the mutation was to drop the notification calls, which I've chosen to ignore, because I learn nothing useful from it (I assumed that I'd know if I didn't receive the notifications).
-
 It's important to remember what mutation tests set out to achieve. It shows the tests would notice a step being removed. It says nothing about whether the step is valid or correct. One real and important bug slipped past all of it: our tenant would have been told there's no need to evacuate at the same moment our own notifications said smoke was still being detected. There was a test on that path, but it just asserted the tenant had been notified without checking what they were told.
 
 ## What isn't covered
 
-Knowing what isn't covered turned out to be measurable. Conveniently, HA writes a trace for every automation and script run, and that trace records which steps executed and how each condition evaluated, so a test can read it afterwards. Accumulate that across the suite, compare it to the steps in the YAML, and you get a coverage report much like the one coverage.py produces for Python, including branch coverage. `safety.yaml` sits at 84% of its 87 steps, with two half-taken branches and eleven uncovered steps.
-
-### It's tests all the way down
-
-The tooling needed its own tests. The coverage reporter is a few hundred lines of Python that maps YAML paths onto trace paths, and a bug in it produces a confident percentage rather than a red test. So there is now a small suite for the tooling itself, run against synthetic configs with no Home Assistant involved, and writing it turned up two things I had wrong about my own tool.
+This turned out to be measurable. HA writes a trace for every automation and script run, and that trace records which steps executed and how each condition evaluated, so a test can read it afterwards. Accumulate that across the suite, compare it to the steps in the YAML, and you get a coverage report much like the one coverage.py produces for Python, including branch coverage. `safety.yaml` sits at 84% of its 87 steps, with two half-taken branches and eleven uncovered steps.
 
 ![The coverage index, one row per package](images/coverage-index.png)
 
@@ -169,9 +163,15 @@ Clicking through gives you the package itself, annotated. Green ran, red never d
 
 ![A package page, with the YAML annotated line by line](images/coverage-annotated-branches.png)
 
-The `if:` on line 430 is the case worth having a tool for. Its `then` has never run and its condition has only ever been false, so the notification underneath it has never been sent by any test. A green suite says nothing about that, and neither does a step count on its own: the step is right there in the file, looking like tested code.
+The `if:` on line 430 is the case worth having a tool for. Its `then` has never run and its condition has only ever been false, so the notification underneath it has never been sent by any test. A green suite says nothing about that, and neither does a step count on its own.
 
-Be careful how you read a number like that, though. For now, given what the traces record, it only counts the steps of automations and scripts, and nothing else in the package: not the template sensors, the helper definitions or the triggers. The count sensor that drives this whole escalation is a template, which the report doesn't look at. So 84% means 84% of the steps the framework is designed to count, which is useful for finding the branch I forgot, and no use at all as a measure of how well tested the thing is.
+Be careful how you read a number like that. It counts the steps of automations and scripts, and nothing else in the package: not the template sensors, the helper definitions or the triggers. The count sensor that drives this whole escalation is a template, which the report doesn't look at. So 84% is 84% of the steps the framework counts, which is what finds the branch I forgot.
+
+### It's tests all the way down
+
+The tooling needed its own tests. The coverage reporter is a few hundred lines of Python that maps YAML paths onto trace paths, and a bug in it produces a confident percentage rather than a red test. So there is now a small suite for the tooling itself, run against synthetic configs with no Home Assistant involved, and writing it turned up two things I had wrong about my own tool.
+
+### What stays manual
 
 Nothing in the suite touches a real push notification, an action button, a dashboard tile or the alarm panel. It covers the logic, and how it's all wired up is still up to me to check, which is why the simulation mode stayed and why I wrote a proper manual test plan to go with it. That plan is detailed in the smoke escalation write-up (INSERT LINK) and [lives with the tests](https://github.com/parautenbach/Home-Automation/blob/master/tests/manual_smoke_escalation.md), and it's the thing that justifies all of the above: once you've seen how long a full manual pass takes, automating the logic stops looking like overkill.
 

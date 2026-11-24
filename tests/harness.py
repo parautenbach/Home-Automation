@@ -24,6 +24,10 @@ ROOTS = ("automation", "script")
 # counts. Shared so both tools label the same node the same way.
 STEP_KEYS = ("condition", "action", "sequence", "then", "else", "default")
 
+# HA accepts both spellings and some packages are part-migrated to the plural one,
+# so both have to be walked or those blocks are silently skipped.
+PLURAL_STEP_KEYS = {"actions": "action", "conditions": "condition"}
+
 TESTS_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_ROOT.parent
 PACKAGES = REPO_ROOT / "home_assistant" / "packages"
@@ -107,6 +111,12 @@ async def start_running():
     """
     for _ in range(3):
         await asyncio.sleep(0)
+
+
+def step_key(key):
+    """The singular step key for `key`, or None if `key` is not a step list."""
+    singular = PLURAL_STEP_KEYS.get(key, key)
+    return singular if singular in STEP_KEYS else None
 
 
 def describe_step(step):

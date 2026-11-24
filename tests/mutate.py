@@ -35,6 +35,7 @@ from harness import (  # noqa: E402
     describe_step,
     load_package,
     owner_of,
+    step_key,
 )
 
 
@@ -52,7 +53,12 @@ def _walk(node, path, out, config):
     if isinstance(node, dict):
         for key, value in node.items():
             here = path + [key]
-            if key in STEP_KEYS and isinstance(value, list):
+            # the plural spellings are an automation's or script's own keys; a
+            # nested "conditions:" under a not:/or: is the normal spelling in both
+            # syntaxes and is already covered by the singular name.
+            own_key = len(here) == 3
+            is_steps = step_key(key) if own_key else key in STEP_KEYS
+            if is_steps and isinstance(value, list):
                 for i, step in enumerate(value):
                     out.append(_mutation(
                         here + [i], "drop", None,

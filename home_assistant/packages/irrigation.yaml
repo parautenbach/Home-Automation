@@ -106,6 +106,13 @@ template:
         icon: mdi:timer-cog-outline
         device_class: duration
         unit_of_measurement: min
+        # an unavailable zone duration would understate the total, so report nothing instead.
+        availability: >-
+          {{ expand('group.irrigation_zones') |
+             map(attribute='entity_id') |
+             map('replace', 'switch', 'number') |
+             map('regex_replace', '$', '_run_duration') |
+             map('states') | reject('is_number') | list | count == 0 }}
         state: >-
           {% set days = [
             'input_boolean.irrigation_monday',
@@ -122,7 +129,7 @@ template:
                              list %}
           {% set watering_days = days | map('states') | select('==', 'on') | list | count %}
           {# assuming that all zones are enabled #}
-          {% set cycle_duration = durations | map('states') | map('int') | sum %}
+          {% set cycle_duration = durations | map('states') | map('int', 0) | sum %}
           {% set multiplier = states('number.irrigation_multiplier') | float(0) %}
           {{ (watering_days * cycle_duration * multiplier) | int(0) }}
 
@@ -247,7 +254,7 @@ automation:
                            map('regex_replace', '$', '_run_duration') |
                            list %}
         {# assuming that all zones are enabled #}
-        {% set cycle_duration = durations | map('states') | map('int') | sum %}
+        {% set cycle_duration = durations | map('states') | map('int', 0) | sum %}
         {% set multiplier = states('number.irrigation_multiplier') | float(0) %}
         {{ (cycle_duration * multiplier) | int(0) }}
     trigger:

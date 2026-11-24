@@ -14,7 +14,13 @@ from pytest_homeassistant.common import async_fire_time_changed
 
 from homeassistant.helpers.template import _get_hass_loader
 
-from harness import CUSTOM_TEMPLATES, FIXTURES, domain_config, find_automation
+from harness import (
+    CUSTOM_TEMPLATES,
+    DEMO_PACKAGES,
+    FIXTURES,
+    domain_config,
+    find_automation,
+)
 
 
 @pytest.fixture
@@ -52,8 +58,8 @@ def setup_automation(hass):
     silent no-op.
     """
 
-    async def _setup(package, *automation_ids):
-        configs = [find_automation(package, id_) for id_ in automation_ids]
+    async def _setup(package, *automation_ids, root=None):
+        configs = [find_automation(package, id_, root) for id_ in automation_ids]
         assert await async_setup_component(hass, "automation", {"automation": configs})
         await hass.async_block_till_done()
 
@@ -68,9 +74,9 @@ def setup_domain(hass):
     under test — timers, mainly.
     """
 
-    async def _setup(package, domain):
+    async def _setup(package, domain, root=None):
         assert await async_setup_component(
-            hass, domain, {domain: domain_config(package, domain)}
+            hass, domain, {domain: domain_config(package, domain, root)}
         )
         await hass.async_block_till_done()
 
@@ -104,3 +110,32 @@ def custom_templates(hass):
         str(path.relative_to(CUSTOM_TEMPLATES)): path.read_text()
         for path in CUSTOM_TEMPLATES.rglob("*.jinja")
     }
+
+
+@pytest.fixture
+def demo_root():
+    """Where the framework's own fixture package lives.
+
+    Pass it to setup_automation or setup_domain as `root=` to set something up out
+    of tests/fixtures/framework/packages instead of my real config.
+    """
+    return DEMO_PACKAGES
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--all",
+        action="store_true",
+        help="run the config tests and the framework's own tests together",
+    )
+
+
+def pytest_configure(config):
+    """`-m "not framework"` lives in pytest.ini, so --all has to clear it.
+
+    There is no marker that means "everything": -m is a filter over the markers a
+    test carries, so the only alternatives would be tagging every test or writing
+    -m "framework or not framework".
+    """
+    if config.getoption("--all"):
+        config.option.markexpr = ""

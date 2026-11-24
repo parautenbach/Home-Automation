@@ -1,0 +1,6 @@
+# A package with nothing executable in it, which is a real shape: several of mine are
+# only template sensors. The reporter has to score it 100% rather than divide by zero.
+template:
+  - sensor:
+      - name: "Demo Nothing"
+        state: "1"

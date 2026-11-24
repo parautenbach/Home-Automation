@@ -31,6 +31,9 @@ PLURAL_STEP_KEYS = {"actions": "action", "conditions": "condition"}
 TESTS_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_ROOT.parent
 PACKAGES = REPO_ROOT / "home_assistant" / "packages"
+# The framework's own tests resolve against this instead, so they stand on a
+# package that ships with the tooling rather than on my config.
+DEMO_PACKAGES = TESTS_ROOT / "fixtures" / "framework" / "packages"
 FIXTURES = TESTS_ROOT / "fixtures"
 CUSTOM_TEMPLATES = REPO_ROOT / "home_assistant" / "custom_templates"
 

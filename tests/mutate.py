@@ -87,7 +87,11 @@ def _mutation(path, op, value, label, config):
             "label": label, "owner": owner_of(path, config)}
 
 
-def run(package, mutation, tests, keyword, timeout):
+# no cover: run() and main() shell out to pytest, so measuring them means measuring a
+# process that spawns processes. What they do is also self-announcing — a bug here
+# fails the next mutation run loudly rather than reporting a wrong number. The parts
+# worth pinning are the config walk and apply_mutation, which are tested directly.
+def run(package, mutation, tests, keyword, timeout):  # pragma: no cover
     """Run the tests with this mutation applied.
 
     Returns pytest's own verdict: 0 every test still passed (the mutation
@@ -117,12 +121,14 @@ INVALID_CONFIG = (
 )
 
 
-def broke_the_config(result):
+def broke_the_config(result):  # pragma: no cover
+    # reads a CompletedProcess, so it only has meaning alongside run()
     output = result.stdout + result.stderr
     return any(marker in output for marker in INVALID_CONFIG)
 
 
-def main():
+def main():  # pragma: no cover
+    # argument parsing and reporting: exercised every time the tool is run by hand
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )

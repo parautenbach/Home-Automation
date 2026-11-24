@@ -1,0 +1,17 @@
+# Coverage settings for the framework's own tests:
+#
+#   pytest -m framework --cov=yaml_coverage --cov=mutate --cov=harness
+#
+# The config tests exercise harness.py incidentally while testing the YAML, which
+# flatters the number. Measure with -m framework alone, so it says what it would say
+# if this tooling were a library with no config of mine behind it.
+[run]
+branch = True
+
+[report]
+exclude_also =
+    # the CLI entry point, run by hand rather than by a test
+    if __name__ == .__main__.:
+    # unreachable guards that only fire on a config shape the loader rejects first
+    raise AssertionError
+    raise NotImplementedError

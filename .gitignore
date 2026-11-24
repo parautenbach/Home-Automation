@@ -19,3 +19,8 @@ tests/coverage_html
 .pytest_cache
 __pycache__
 .sync
+tests/coverage_python
+
+# coverage data files, written beside whichever directory pytest ran in
+.coverage
+.coverage.*

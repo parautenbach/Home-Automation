@@ -51,7 +51,10 @@ Needs Python 3.14.2 or newer: that is what `homeassistant==2026.11.0` declares, 
 From the repo root:
 
 ```bash
-.venv-tests/bin/pytest                          # everything
+.venv-tests/bin/pytest                          # the config tests
+.venv-tests/bin/pytest -m framework             # the tooling's own tests
+.venv-tests/bin/pytest --all                    # both
+tests/coverage.sh                              # both, with both coverage reports
 .venv-tests/bin/pytest -v                       # one line per test
 .venv-tests/bin/pytest tests/packages/test_safety.py
 .venv-tests/bin/pytest -k countdown             # by name
@@ -109,6 +112,15 @@ To move time, request `settle` and await it. It carries a frozen clock, so a
 
 ```python
 await settle(timedelta(seconds=91))
+```
+
+### Cleaning up
+
+A run leaves a generated HA config dir, two coverage reports, coverage data files and the usual caches. All are gitignored, so this is only needed to prove a clean run.
+
+```bash
+rm -rf tests/coverage_html tests/coverage_python tests/testing_config .pytest_cache .coverage .coverage.*
+find . -name __pycache__ -type d -prune -exec rm -rf {} +
 ```
 
 ## Coverage

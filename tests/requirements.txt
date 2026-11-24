@@ -11,3 +11,9 @@ pytest-homeassistant==2026.11.0   # homeassistant==2026.11.0
 # tests/mutate.py passes --timeout to cap a mutation that hangs. The old plugin pulled
 # this in; pytest-homeassistant does not.
 pytest-timeout==2.4.0
+
+# Python coverage, for the framework's own tests: the reporter and the mutation
+# tester are code like any other.
+#
+#   pytest -m framework --cov=yaml_coverage --cov=mutate --cov=harness
+pytest-cov==7.1.0

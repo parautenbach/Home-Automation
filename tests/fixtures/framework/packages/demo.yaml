@@ -1,0 +1,104 @@
+# A package that exists only to exercise the harness and the coverage reporter.
+#
+# Nothing here is deployed: it stands in for a real package so the framework's own
+# tests do not need one of mine behind them. Between them these automations cover
+# every shape the two tools have to understand — both key spellings, a condition, an
+# if/then/else, a choose with a default, a repeat, a delay, and a service call whose
+# target is a bare string rather than a list.
+
+timer:
+  demo_countdown:
+    duration: "00:01:30"
+
+input_boolean:
+  demo_flag:
+    name: "Demo Flag"
+
+automation:
+  # singular spelling, a delay to park on, and a string target
+  - alias: "Demo Singular"
+    id: "demo_singular"
+    initial_state: true
+    trigger:
+      - platform: state
+        entity_id: input_boolean.demo_flag
+        to: "on"
+    condition:
+      - condition: state
+        entity_id: input_boolean.demo_flag
+        state: "on"
+    mode: single
+    action:
+      - service: demo.first
+        target:
+          entity_id: light.demo_one
+      - delay:
+          seconds: 1
+      - service: demo.second
+        target:
+          entity_id:
+            - light.demo_two
+            - light.demo_three
+
+  # the plural spelling HA also accepts, which mutate.py used to walk straight past
+  - alias: "Demo Plural"
+    id: "demo_plural"
+    initial_state: true
+    triggers:
+      - trigger: state
+        entity_id: input_boolean.demo_flag
+    conditions:
+      - condition: state
+        entity_id: input_boolean.demo_flag
+        state: "on"
+    mode: single
+    actions:
+      - action: demo.plural
+        target:
+          entity_id: light.demo_one
+
+  # every branch shape the reporter scores
+  - alias: "Demo Branches"
+    id: "demo_branches"
+    initial_state: true
+    trigger:
+      - platform: event
+        event_type: demo_branches
+    mode: single
+    action:
+      - if:
+          - condition: state
+            entity_id: input_boolean.demo_flag
+            state: "on"
+        then:
+          - service: demo.taken
+        else:
+          - service: demo.not_taken
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.demo_flag
+                state: "on"
+            sequence:
+              - service: demo.chose_first
+          - conditions:
+              - condition: state
+                entity_id: input_boolean.demo_flag
+                state: "off"
+            sequence:
+              - service: demo.chose_second
+        default:
+          - service: demo.chose_default
+      - repeat:
+          count: 2
+          sequence:
+            - service: demo.looped
+
+script:
+  demo_script:
+    alias: "Demo Script"
+    mode: single
+    sequence:
+      - service: demo.from_script
+        target:
+          entity_id: light.demo_one

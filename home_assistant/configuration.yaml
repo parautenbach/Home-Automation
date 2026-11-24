@@ -179,14 +179,14 @@ panel_custom:
     sidebar_icon: mdi:autorenew
     module_url: /local/panel-redirect.js
     config:
-      target: /config/automation/dashboard
+      target: /config/automation
   - name: panel-redirect
     url_path: redirect-tools
     sidebar_title: Tools
     sidebar_icon: mdi:hammer-wrench
     module_url: /local/panel-redirect.js
     config:
-      target: /config/developer-tools
+      target: /config/tools
 
 recorder: !include recorder.yaml
 

@@ -205,6 +205,8 @@ sensor:
     keep_last_sample: true
 
 template:
+  # debugging:
+  # http://homeassistant.local:8123/history?entity_id=input_boolean.pieter_present%2Cperson.pieter_rautenbach%2Csensor.ceres_ssid%2Cbinary_sensor.pieter_present%2Ccover.main_gate%2Cbinary_sensor.doorbell_motion_detected&start_date=2026-11-19T05%3A00%3A00.000Z&end_date=2026-11-23T08%3A00%3A00.000Z
   - binary_sensor:
       # rules are in check_presence
       - name: "Pieter Present"

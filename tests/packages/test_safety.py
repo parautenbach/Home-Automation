@@ -509,6 +509,43 @@ async def test_the_count_sensor_itself_going_unavailable_does_not_cancel(
     assert len(countdown_cancels) == 1
 
 
+async def test_smoke_clearing_on_a_rehearsal_clears_the_run_record(
+    hass, countdown_cancels, settle
+):
+    """This automation sends its own notification rather than calling
+    script.cancel_smoke_escalation, so it does not inherit that script's cleanup and has
+    to clear the record itself. Clearing it is also the stale-record backstop's job five
+    minutes later, so what this pins is that the exit does not leave the work to it."""
+    records = async_mock_service(hass, "input_boolean", "turn_off")
+    hass.states.async_set(RUN_IS_TEST, "on")
+    hass.states.async_set("timer.smoke_escalation", "active")
+    set_count(hass, 1)
+    await hass.async_block_till_done()
+
+    set_count(hass, 0)
+    await start_running()
+    await settle(timedelta(seconds=2))
+
+    assert called_entities(records) == [RUN_IS_TEST]
+
+
+async def test_smoke_clearing_on_a_real_run_leaves_the_record_alone(
+    hass, countdown_cancels, settle
+):
+    """Nothing to clear: a real run never stamped it on."""
+    records = async_mock_service(hass, "input_boolean", "turn_off")
+    hass.states.async_set(RUN_IS_TEST, "off")
+    hass.states.async_set("timer.smoke_escalation", "active")
+    set_count(hass, 1)
+    await hass.async_block_till_done()
+
+    set_count(hass, 0)
+    await start_running()
+    await settle(timedelta(seconds=2))
+
+    assert not records
+
+
 # ---------------------------------------------------------------------------
 # script.start_smoke_escalation — stamping what kind of run this is
 # ---------------------------------------------------------------------------
@@ -709,6 +746,35 @@ async def test_a_restored_button_timestamp_does_not_stop_the_countdown(
     await press_panic(hass, timedelta(minutes=30))
 
     assert not panic_cancels
+
+
+async def test_a_panic_during_a_rehearsal_clears_the_run_record(
+    hass, panic_cancels, settle
+):
+    """Same as the smoke-clears path: its own notification, so its own cleanup."""
+    records = async_mock_service(hass, "input_boolean", "turn_off")
+    hass.states.async_set(RUN_IS_TEST, "on")
+    await hass.async_block_till_done()
+
+    hass.states.async_set("button.home_user_panic", dt_util.utcnow().isoformat())
+    await start_running()
+    await settle(timedelta(seconds=2))
+
+    assert called_entities(records) == [RUN_IS_TEST]
+
+
+async def test_a_panic_on_a_real_run_leaves_the_record_alone(
+    hass, panic_cancels, settle
+):
+    records = async_mock_service(hass, "input_boolean", "turn_off")
+    hass.states.async_set(RUN_IS_TEST, "off")
+    await hass.async_block_till_done()
+
+    hass.states.async_set("button.home_user_panic", dt_util.utcnow().isoformat())
+    await start_running()
+    await settle(timedelta(seconds=2))
+
+    assert not records
 
 
 # ---------------------------------------------------------------------------

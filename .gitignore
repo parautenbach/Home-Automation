@@ -15,6 +15,7 @@ home_assistant/google_calendars.yaml
 graphify-out
 .venv-tests
 tests/testing_config
+tests/coverage_html
 .pytest_cache
 __pycache__
 .sync

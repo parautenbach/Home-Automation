@@ -16,6 +16,8 @@ as the config it covers:
 tests/
   conftest.py                              # fixtures (anything needing a live hass)
   harness.py                               # pure helpers, importable anywhere
+  yaml_coverage.py                         # which steps ran, and the HTML report
+  yaml_coverage_plugin.py                  # the --yaml-cov flag and trace harvesting
   packages/test_safety.py                  # home_assistant/packages/safety.yaml
   fixtures/safety/smoke_escalation.yaml    # contracts, mirrored the same way
   manual_smoke_escalation.md               # what can't be automated
@@ -37,7 +39,7 @@ would collide.
 
 ## Setup
 
-Needs Python 3.14 (HA 2026.3+ requires it).
+Needs Python 3.14.2 or newer: that is what `homeassistant==2026.11.0` declares, so it moves with the pin.
 
 ```bash
 /opt/homebrew/bin/python3.14 -m venv .venv-tests
@@ -108,6 +110,37 @@ To move time, request `settle` and await it. It carries a frozen clock, so a
 ```python
 await settle(timedelta(seconds=91))
 ```
+
+## Coverage
+
+`--yaml-cov` reports which steps of the automations and scripts the suite actually executed. Home Assistant records a trace of every run, keyed by the same config path `mutate.py` uses to break a step, so nothing needs instrumenting: the flag reads the traces out of `hass` as each test tears down and adds up the paths it finds.
+
+```bash
+.venv-tests/bin/pytest --yaml-cov
+.venv-tests/bin/pytest tests/packages/test_safety.py --yaml-cov
+.venv-tests/bin/pytest --yaml-cov --yaml-cov-dir /tmp/cov
+```
+
+It prints a per-package summary and writes an HTML report to `tests/coverage_html/` (gitignored), with an index of every package and a page each showing the YAML line by line: green for steps that ran, red for steps that never did, amber for a step whose condition only ever went one way. Open `index.html` from the filesystem; there is nothing to serve.
+
+Three numbers per package. Steps are what `mutate.py` counts as a step, so the two tools agree on the denominator. Branch outcomes are the ways a condition, an `if`, a `choose` or a `repeat` could go, against the ways it was seen to go — a condition only ever true is half taken, which is the thing mutation testing finds by killing it. The percentage weighs steps and branch outcomes together, as coverage.py does.
+
+Read it as a map of what the tests reach, not a target. A package with no test file is 0%, and an automation no test sets up is wholly uncovered by definition — `setup_automation` loads one automation at a time, so coverage only moves when a test names it.
+
+Without the flag the measurement is off entirely, so a normal run is untouched. `pytest.ini` loads the plugin either way (`-p yaml_coverage_plugin`); it does nothing until asked.
+
+What it counts is narrow, and worth keeping in mind when reading a percentage. A step is one entry of an `action`, `condition`, `sequence`, `then`, `else` or `default` list inside an `automation:` or `script:` entry — the same unit `mutate.py` breaks. Template sensors and their Jinja, `input_*` helpers, timers and other entity definitions, and an automation's own triggers are all outside the totals. `safety.yaml` reads 84% off 87 steps, out of a file of about 960 lines, so the figure says nothing at all about whether the count sensor's template is right.
+
+### What the report cannot see yet
+
+Roughly in order of what would be worth adding.
+
+- **Triggers.** A trace records which trigger fired the run, so an automation with four triggers where only one has ever fired could be reported as partial. This is the obvious next one: the data is already there, it just isn't collected.
+- **Shorthand `if:`.** A bare template (`if: "{{ ... }}"` rather than a condition list) is scored only through the then/else choice the step took, not as a true/false branch of its own.
+- **A `choose` that matched nothing.** With no `default`, the fall-through records no result, so such a `choose` reads as never taken rather than partially covered.
+- **Template entities.** Template sensors and binary sensors have no traces, so they are outside the totals entirely, including their Jinja. The cheap version is to list the template entities no test ever asserted on; the real version needs the template helper instrumented.
+- **Macros in `custom_templates/`.** Same problem, one layer deeper: a macro could be rendered directly in a test, but nothing records which branches of it ran.
+- **Per-test attribution.** The report says a step was covered, not which test covered it, so there is no way to find the one test holding a step up.
 
 ## Version pinning
 

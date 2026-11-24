@@ -16,6 +16,14 @@ from homeassistant.util.yaml import load_yaml
 # that some test notices. Unset in a normal run.
 MUTATION_ENV = "HA_MUTATE"
 
+# The two roots whose config is behavioural: everything else in a package is
+# entities, whose templates need their own operators.
+ROOTS = ("automation", "script")
+
+# Lists whose elements are steps — the unit mutate.py breaks and yaml_coverage.py
+# counts. Shared so both tools label the same node the same way.
+STEP_KEYS = ("condition", "action", "sequence", "then", "else", "default")
+
 TESTS_ROOT = Path(__file__).resolve().parent
 REPO_ROOT = TESTS_ROOT.parent
 PACKAGES = REPO_ROOT / "home_assistant" / "packages"
@@ -30,13 +38,13 @@ class PlaceholderSecrets:
         return f"<{secret}>"
 
 
-def load_package(name):
+def load_package(name, root=None):
     """Load a package file. `name` is the bare stem, e.g. "safety".
 
     The single place config enters the tests, so it is also where a mutation is
     applied — both `find_automation` and `domain_config` read through here.
     """
-    config = load_yaml(str(PACKAGES / f"{name}.yaml"), PlaceholderSecrets())
+    config = load_yaml(str((root or PACKAGES) / f"{name}.yaml"), PlaceholderSecrets())
     mutation = os.environ.get(MUTATION_ENV)
     if mutation:
         mutation = json.loads(mutation)
@@ -63,14 +71,14 @@ def apply_mutation(config, mutation):
         raise ValueError(f"unknown mutation op {mutation['op']!r}")
 
 
-def domain_config(package, domain):
+def domain_config(package, domain, root=None):
     """The raw config for one domain out of a package, as HA would see it."""
-    return load_package(package).get(domain)
+    return load_package(package, root).get(domain)
 
 
-def find_automation(package, automation_id):
+def find_automation(package, automation_id, root=None):
     """Pull a single automation out of a package by its stable id."""
-    for automation in load_package(package).get("automation", []):
+    for automation in load_package(package, root).get("automation", []):
         if automation.get("id") == automation_id:
             return automation
     raise LookupError(f"no automation with id {automation_id!r} in {package}.yaml")
@@ -99,3 +107,28 @@ async def start_running():
     """
     for _ in range(3):
         await asyncio.sleep(0)
+
+
+def describe_step(step):
+    """A short label for a step, for a report."""
+    if isinstance(step, dict):
+        for key in ("service", "action", "alias", "condition", "stop"):
+            if isinstance(step.get(key), str):
+                return f"{key}: {step[key]}"
+        # blocks whose value is a dict or list, so there is no string to quote
+        for key in ("repeat", "variables", "if", "choose", "parallel", "delay",
+                    "wait_template", "wait_for_trigger", "event"):
+            if key in step:
+                return f"{key}:"
+        return "+".join(list(step)[:3])
+    return str(step)[:40]
+
+
+def owner_of(path, config):
+    """Which automation or script a config path sits in, for a report."""
+    if path[0] == "automation" and len(path) > 1:
+        entry = config["automation"][path[1]]
+        return entry.get("alias", entry.get("id", "?"))
+    if path[0] == "script" and len(path) > 1:
+        return f"script.{path[1]}"
+    return path[0]

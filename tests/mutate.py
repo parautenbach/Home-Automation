@@ -26,13 +26,16 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from harness import MUTATION_ENV, PACKAGES, REPO_ROOT, load_package  # noqa: E402
-
-# Only these are behavioural; mutating a template sensor's Jinja needs its own operators.
-ROOTS = ("automation", "script")
-
-# Lists where dropping one element is a meaningful change.
-STEP_KEYS = ("condition", "action", "sequence", "then", "else", "default")
+from harness import (  # noqa: E402
+    MUTATION_ENV,
+    PACKAGES,
+    REPO_ROOT,
+    ROOTS,
+    STEP_KEYS,
+    describe_step,
+    load_package,
+    owner_of,
+)
 
 
 def mutations(package):
@@ -53,7 +56,7 @@ def _walk(node, path, out, config):
                 for i, step in enumerate(value):
                     out.append(_mutation(
                         here + [i], "drop", None,
-                        f"drop {key}[{i}] ({_describe(step)})", config,
+                        f"drop {key}[{i}] ({describe_step(step)})", config,
                     ))
             elif key == "condition" and value in ("and", "or"):
                 other = "or" if value == "and" else "and"
@@ -73,34 +76,9 @@ def _walk(node, path, out, config):
             _walk(item, path + [i], out, config)
 
 
-def _describe(step):
-    """A short label for a step, for the report."""
-    if isinstance(step, dict):
-        for key in ("service", "action", "alias", "condition", "stop"):
-            if isinstance(step.get(key), str):
-                return f"{key}: {step[key]}"
-        # blocks whose value is a dict or list, so there is no string to quote
-        for key in ("repeat", "variables", "if", "choose", "parallel", "delay",
-                    "wait_template", "wait_for_trigger", "event"):
-            if key in step:
-                return f"{key}:"
-        return "+".join(list(step)[:3])
-    return str(step)[:40]
-
-
-def _owner(path, config):
-    """Which automation or script this path sits in, for the report."""
-    if path[0] == "automation" and len(path) > 1:
-        entry = config["automation"][path[1]]
-        return entry.get("alias", entry.get("id", "?"))
-    if path[0] == "script" and len(path) > 1:
-        return f"script.{path[1]}"
-    return path[0]
-
-
 def _mutation(path, op, value, label, config):
     return {"path": path, "op": op, "value": value,
-            "label": label, "owner": _owner(path, config)}
+            "label": label, "owner": owner_of(path, config)}
 
 
 def run(package, mutation, tests, keyword, timeout):

@@ -1898,57 +1898,40 @@ automation:
             light: light.front_door
             duration: "00:00:30"
 
-  - alias: "Switch Garage Light According To Door Status And Light Conditions"
+  # this used to act only in low light, and also switched the light when low light changed while the doors were open.
+  # low light often turned off while the doors were open, so closing them was ignored and the light stayed on.
+  # the garage is dim even in daylight, so the light now follows the doors without a light-level check.
+  - alias: "Switch Garage Light According To Door Status"
     id: "33afb33f-1c65-4e9f-83ca-2796d4da5737"
     initial_state: true
     trigger:
       - platform: state
         entity_id:
           - cover.garage_doors
-        id: "garage_door_trigger"
-      - platform: state
-        entity_id: binary_sensor.low_light
-        id: "low_light_trigger"
+        # a dropout says nothing about the doors, so it mustn't turn the light off.
+        not_to:
+          - "unavailable"
+          - "unknown"
     mode: queued
-    condition:
-      - condition: or
-        conditions:
-          - condition: and
-            conditions:
-              - condition: trigger
-                id: "garage_door_trigger"
-              - condition: state
-                entity_id: binary_sensor.low_light
-                state: "on"
-          - condition: and
-            conditions:
-              - condition: trigger
-                id: "low_light_trigger"
-              - condition: state
-                entity_id: cover.garage_doors
-                state: "open"
     action:
-      # needed because of poor wifi connectivity in that location
-      # todo: also needed for turning on
-      # if the last door has been closed for a minute and the light is still on, turn it off
+      # retried because of occasional poor wifi connectivity in that location
       # alternative:
       # https://community.home-assistant.io/t/most-efficient-way-to-track-if-lights-has-been-left-on-for-over-x-minutes/374544/12
       # https://www.home-assistant.io/docs/scripts/#wait-for-trigger
-      repeat:
-        sequence:
-          # bug: what if garage doors go unavailable
-          # https://rc.home-assistant.io/blog/2022/04/27/release-20225/#and-there-is-even-more (not_from/to)
-          # add a choose for if light not unavailable and covers not unknown
-          - service: "light.turn_{{ 'on' if is_state('cover.garage_doors', 'open') else 'off' }}"
-            entity_id: light.garage
-          - delay:
-              seconds: 30
-        until:
-          - condition: template
-            value_template: >-
-              {% set covers_state = 'on' if is_state('cover.garage_doors', 'open') else 'off' %}
-              {# todo/add: or is_state('light.garage', 'unavailable') or is_state('cover.garage_doors', 'unavailable') #}
-              {{ is_state('light.garage', covers_state) }}
+      # the target comes from the trigger, so a dropout mid-loop can't be read as closed.
+      - variables:
+          target_light_state: "{{ 'on' if trigger.to_state.state == 'open' else 'off' }}"
+      - repeat:
+          sequence:
+            - service: "light.turn_{{ target_light_state }}"
+              entity_id: light.garage
+            - delay:
+                seconds: 30
+          until:
+            - condition: template
+              value_template: >-
+                {# stop once the light matches, or once the doors no longer report the state that triggered this run. #}
+                {{ is_state('light.garage', target_light_state) or not is_state('cover.garage_doors', trigger.to_state.state) }}
 
   - alias: "Enable Auto On Bedlamps"
     id: "f7b5e209-9efd-421a-a598-aa7493b7f52e"

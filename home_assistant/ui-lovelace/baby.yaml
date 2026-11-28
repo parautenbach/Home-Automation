@@ -381,8 +381,10 @@ cards:
         days_to_show: 7
         period: day
         chart_type: bar
+        # the day's peak is the value just before the 17:00 reset, so last night plus the naps;
+        # state would read it at midnight, partway into the next night
         stat_types:
-          - state
+          - max
   - type: entities
     title: Settings
     icon: mdi:cog

@@ -10,7 +10,7 @@ homeassistant:
       device_class: duration
       unit_of_measurement: h
       icon: mdi:bed-clock
-      state_class: total_increasing
+      state_class: measurement
     switch.bug_zapper:
       friendly_name: Bug Zapper
       icon: mdi:bug-outline
@@ -445,6 +445,8 @@ script:
   # one vision check of the nursery bed; returns bed (occupied, empty, unclear or error),
   # confidence and evidence (prompt validated in scripts/sleep_eval/check.py, keep in sync)
   check_nursery_bed:
+    trace:
+      stored_traces: 20
     # each check opens an rtsp session (no onvif snapshot support), so never more than one
     mode: queued
     max: 5

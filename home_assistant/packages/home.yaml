@@ -347,8 +347,8 @@ template:
         state: "{{ states('sensor.dishwasher_power') | float(0) > 10 }}"
 
   # https://community.home-assistant.io/t/template-sensor-to-tell-me-how-long-a-door-remained-open-for-the-last-time/419416/8?u=parautenbach
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         from: "on"
         to: "off"
@@ -361,8 +361,8 @@ template:
         unit_of_measurement: s
         icon: mdi:timer-outline
 
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         from: "off"
         to: "on"
@@ -376,8 +376,8 @@ template:
         icon: mdi:sleep
 
   # the motion sensor's last_changed resets on a restart or a camera drop-out
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         from: "on"
         to: "off"
@@ -390,8 +390,8 @@ template:
 
   # set by "Check Whether Child Is In Bed": only a high-confidence answer changes the state,
   # the attributes always hold the latest answer
-  - trigger:
-      - platform: event
+  - triggers:
+      - trigger: event
         event_type: nursery_bed_checked
     sensor:
       - name: "Nursery Bed"
@@ -419,11 +419,11 @@ template:
 
   # from when she fell asleep, not when sleep mode came on. as it comes on, sensor.child_fell_asleep
   # may still hold the previous sleep's time, so read the motion directly then
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         id: "sleep_mode"
-      - platform: time_pattern
+      - trigger: time_pattern
         minutes: "/1"
         id: "tick"
     sensor:
@@ -451,7 +451,7 @@ script:
     mode: queued
     max: 5
     sequence:
-      - service: ai_task.generate_data
+      - action: ai_task.generate_data
         continue_on_error: true
         data:
           task_name: "nursery bed check"
@@ -508,7 +508,7 @@ script:
   send_pieter_work_cape_town_to_home_eta:
     mode: single
     sequence:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🕓 Home ETA"
           # subtract 5 min because we're already on our way when we leave the zone
@@ -526,7 +526,7 @@ script:
       - condition: state
         entity_id: input_boolean.tenant_mode
         state: "on"
-      - service: notify.tenant_sms
+      - action: notify.tenant_sms
         data:
           message: "{{ message }}"
 
@@ -535,41 +535,41 @@ automation:
     description: "Activate away mode when leaving home"
     id: "93bac20d-eeba-48f6-87ef-d6c7f754ddcc"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.anybody_home
       to: "off"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.anybody_home
         state: "off"
-    action:
+    actions:
       - parallel:
-          - service: light.turn_off
+          - action: light.turn_off
             entity_id: all
-          - service: script.turn_on
+          - action: script.turn_on
             entity_id: script.entertainment_off
-          - service: switch.turn_off
+          - action: switch.turn_off
             entity_id: switch.tivoli_audio
-          - service: switch.turn_off
+          - action: switch.turn_off
             entity_id: switch.bug_zapper
-          - service: climate.turn_off
+          - action: climate.turn_off
             entity_id: all
 
 
   - alias: "Turn Off Morning AC At Wake Up Time"
     id: "a1b8658a-3f84-4543-b9e2-b371ae748bf5"
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.wake_up_time
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.wake_up_routine_day
         state: "on"
       - condition: state
         entity_id: input_boolean.skip_next_wake_up_time
         state: "off"
-    action:
+    actions:
       # give the wake-up lights time to come on before deciding whether the room's
       # comfortable enough to cut the AC – mirrors the old delay from the combined automation
       - delay:
@@ -582,7 +582,7 @@ automation:
           {{ is_state(entity_id, 'fan_only') or
              (is_state(entity_id, 'cool') and current_temperature <= target_temperature) or
              (is_state(entity_id, 'heat') and current_temperature >= target_temperature) }}
-      - service: climate.turn_off
+      - action: climate.turn_off
         target:
           entity_id: climate.main_bedroom_ac
 
@@ -592,15 +592,15 @@ automation:
   # own fixed times, since both of those stay blocked for as long as this flag is on
   - alias: "Clear Skip Next Wake Up Time"
     id: "e879306e-2e8f-4eba-ab2b-33c1a23f71e4"
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "08:00:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.skip_next_wake_up_time
         state: "on"
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.skip_next_wake_up_time
       - if:
@@ -608,7 +608,7 @@ automation:
             entity_id: climate.main_bedroom_ac
             state: "on"
         then:
-          - service: climate.turn_off
+          - action: climate.turn_off
             target:
               entity_id: climate.main_bedroom_ac
       - if:
@@ -631,16 +631,16 @@ automation:
     id: "56f448c5-e8b1-401f-b4d7-b0875f65fc31"
     # don't reset this after a reload/restart, since we might've disabled this deliberately via the ui
     # initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.baby_wake_up_time
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.nursery_lit
         state: "off"
-    action:
+    actions:
       # on at 1% in normal_bedlamp's 3333 K, then up to its 60% over a minute
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.fade_light
         data:
@@ -678,8 +678,8 @@ automation:
 
   - alias: "Turn Off Morning AC"
     id: "53f73a27-8041-461f-a434-41a06c9fddbe"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: climate.main_bedroom_ac
         from: "off"
         # alternative?
@@ -688,9 +688,9 @@ automation:
         # either start a timer or set an input_datetime helper
         for:
           minutes: 60
-      - platform: time
+      - trigger: time
         at: "07:00:00"
-    condition:
+    conditions:
       - condition: time
         after: "06:00:00"
         before: "09:00:00"
@@ -702,8 +702,8 @@ automation:
       - condition: state
         entity_id: input_boolean.skip_next_wake_up_time
         state: "off"
-    action:
-      - service: climate.turn_off
+    actions:
+      - action: climate.turn_off
         target:
           entity_id: climate.main_bedroom_ac
 
@@ -713,17 +713,17 @@ automation:
   # being on to avoid re-triggering on the same lamps-on event that routine also causes
   - alias: "Turn Off Morning AC When Both Up"
     id: "2d60eab0-fdc7-4a9f-96b2-d5b97133c222"
-    trigger:
+    triggers:
       # for: it's fine for the AC to keep running a few more minutes before we're actually
       # out of bed – no need to cut it the instant both lamps switch on
-      - platform: state
+      - trigger: state
         entity_id:
           - light.pieter_bedside
           - light.rouve_bedside
         to: "on"
         for:
           minutes: 5
-    condition:
+    conditions:
       - condition: time
         after: "06:00:00"
         before: "09:00:00"
@@ -747,15 +747,15 @@ automation:
           {{ is_state(entity_id, 'fan_only') or
              (is_state(entity_id, 'cool') and current_temperature <= target_temperature) or
              (is_state(entity_id, 'heat') and current_temperature >= target_temperature) }}
-    action:
-      - service: climate.turn_off
+    actions:
+      - action: climate.turn_off
         target:
           entity_id: climate.main_bedroom_ac
 
   - alias: "Turn Off Devices When Bedtime"
     description: "Assuming it's bedtime when the living room lamp is turned off after a certain time"
     id: "7976aaad-a575-442d-ae00-538e5412e92f"
-    trigger:
+    triggers:
       # todo: we don't know the decoder's state so we could be turning off the tv just because the apple tv isn't playing...
       # todo: make this a separate automation
       # - platform: state
@@ -763,18 +763,18 @@ automation:
       #   to: "idle"
       #   for:
       #     minutes: 15
-      - platform: state
+      - trigger: state
         entity_id: light.living_room_lamp
         to: "off"
-    condition:
+    conditions:
       - condition: time
         after: "21:00:00"
         before: "01:00:00"
-    action:
+    actions:
       # future condition: if only we could know whether it's on
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.entertainment_off
-      - service: light.turn_off
+      - action: light.turn_off
         target:
           entity_id:
             # this group includes the foyer light, which could be on as warning light when there's no grid power/loadshedding/on backup power
@@ -783,7 +783,7 @@ automation:
             - light.kitchen_counter
             - light.scullery_counter
             - light.office
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.fade_light
         data:
@@ -792,18 +792,18 @@ automation:
             target_brightness_pct: 0
             transition_duration: 60
       # not her bedlamp: it may be her night light, and the sleep timer decides when it goes off
-      - service: switch.turn_off
+      - action: switch.turn_off
         target:
           entity_id: switch.bug_zapper
-      - service: climate.turn_off
+      - action: climate.turn_off
         target:
           entity_id: climate.living_room_ac
 
   - alias: "Switch On The Front Door Light When Arriving Home"
     id: "47e6883e-b9ab-4559-9603-765e80cdfa81"
-    trigger:
+    triggers:
       # when either of us arrive home, irrespective of whether anybody is home
-      - platform: state
+      - trigger: state
         entity_id:
           - binary_sensor.pieter_present
           - binary_sensor.rouve_present
@@ -812,7 +812,7 @@ automation:
           - "unavailable"
           - "unknown"
     mode: single
-    condition:
+    conditions:
       - condition: or
         conditions:
           - condition: sun
@@ -822,8 +822,8 @@ automation:
       - condition: state
         entity_id: light.front_door
         state: "off"
-    action:
-      - service: script.turn_on
+    actions:
+      - action: script.turn_on
         target:
           entity_id: script.turn_on_light_and_timer
         data:
@@ -833,19 +833,19 @@ automation:
 
   - alias: "Remind To Leave A Window Open When Bedtime"
     id: "71f8ebc4-f512-44c1-aea3-b1f5ba0ca26c"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: light.living_room_lamp
         to: "off"
-    condition:
+    conditions:
       - condition: time
         after: "21:00:00"
         before: "01:00:00"
       - condition: state
         entity_id: binary_sensor.pieter_present
         state: "on"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⏰ Routine Reminder"
           message: "Remember to check the pets’ food and water, and to leave a window open for the cats."
@@ -867,8 +867,8 @@ automation:
   - alias: "Open The Gate When Arriving Home"
     id: "7dcb52a0-3ecc-4a6f-9b89-6d80a6720590"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.pieter_present
         to: "on"
         # prevent false positive due to flaky connectivity or after loadshedding and sensors being unavailable
@@ -876,7 +876,7 @@ automation:
           - "unavailable"
           - "unknown"
     mode: single
-    condition:
+    conditions:
       - condition: and
         conditions:
           # prevent a glitch in case the cover was recently closed
@@ -890,7 +890,7 @@ automation:
           - condition: time
             after: "07:00:00"
             before: "23:00:00"
-    action:
+    actions:
       # what if the presence sensor is slow to update, so we trigger motion before we're detected as home?
       # i don't think it's a good idea to have a motion trigger and then choose between the wait below and one for presence
       # rather use a recency check
@@ -911,10 +911,10 @@ automation:
             entity_id: binary_sensor.pieter_driving
             state: "on"
         then:
-          - service: cover.open_cover
+          - action: cover.open_cover
             entity_id: cover.main_gate
         else:
-          - service: script.turn_on
+          - action: script.turn_on
             entity_id: script.open_pedestrian_gap
 
   # open garage door when arriving home:
@@ -930,8 +930,8 @@ automation:
   - alias: "Open Garage Door When Arriving"
     id: "0da9adc5-24df-4669-8160-bbc6782dc283"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.pieter_present
         to: "on"
         # prevent false positive due to flaky connectivity or after loadshedding and sensors being unavailable
@@ -939,7 +939,7 @@ automation:
           - "unavailable"
           - "unknown"
     mode: single
-    condition:
+    conditions:
       - condition: and
         conditions:
           # prevent a glitch in case the cover was recently closed
@@ -987,7 +987,7 @@ automation:
           # - condition: state
           #   entity_id: alarm_control_panel.home
           #   state: "disarmed"
-    action:
+    actions:
       - wait_template: >-
           {% from 'security.jinja' import check_doorbell_arrival %}
           {{ check_doorbell_arrival() }}
@@ -1000,18 +1000,18 @@ automation:
       - condition: state
         entity_id: cover.garage_doors_rhs
         state: "closed"
-      - service: cover.open_cover
+      - action: cover.open_cover
         entity_id: cover.garage_doors_rhs
 
   - alias: "Contractor Mode Enabled Alert"
     id: "86443a8d-cc5d-4017-a7f8-190e9eccc8cc"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.contractor_mode
         to: "on"
     mode: queued
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "👷 Special Mode"
           message: "Contractor mode enabled."
@@ -1026,13 +1026,13 @@ automation:
 
   - alias: "Contractor Mode Disabled Alert"
     id: "123e8e79-6f0e-48f5-a400-951922bf9b80"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.contractor_mode
         to: "off"
     mode: queued
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "👷 Special Mode"
           message: "Contractor mode disabled."
@@ -1048,30 +1048,30 @@ automation:
   - alias: "Enable Contractor Mode"
     id: "47fc96f9-bf33-4f9e-97ed-8aaea4da1a12"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: calendar.housekeeping
         to: "on"
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-    condition:
+    conditions:
       - condition: state
         entity_id: calendar.housekeeping
         state: "on"
       - condition: state
         entity_id: input_boolean.contractor_mode
         state: "off"
-    action:
-      - service: input_boolean.turn_on
+    actions:
+      - action: input_boolean.turn_on
         entity_id: input_boolean.contractor_mode
       # cleaning day lights
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id:
             - light.hallway
         data:
           profile: bright_tp_link_rgb
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id:
             - light.music_room
@@ -1083,7 +1083,7 @@ automation:
       - condition: state
         entity_id: light.foyer
         state: "off"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.foyer
         data:
@@ -1091,25 +1091,25 @@ automation:
 
   - alias: "Revert Cleaning Day Lights"
     id: "9b73e13c-449e-4b9c-82c3-2652156cd7e5"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: calendar.housekeeping
         to: "off"
         not_from: "unavailable"
     # not strictly necessary, but just make doubly sure it won't trigger at odd times
     # the bug we're fixing with not_from above was that the calendar went unavailable
     # late at night and when it became available, it turned on a bunch of lights
-    condition:
+    conditions:
       - condition: time
         after: "06:00:00"
         before: "18:00:00"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         entity_id:
           - light.music_room
           - light.dining_room
           - light.office
-      - service: light.turn_on
+      - action: light.turn_on
         entity_id: light.hallway
         data:
           profile: normal_tp_link_rgb
@@ -1117,37 +1117,37 @@ automation:
       - condition: state
         entity_id: binary_sensor.grid_feed
         state: "on"
-      - service: light.turn_off
+      - action: light.turn_off
         entity_id: light.foyer
 
   - alias: "Disable Contractor Mode"
     id: "f63a3c52-fac8-4fc7-a000-0f41b2ee5e8d"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "16:00:00"
-      - platform: state
+      - trigger: state
         entity_id: alarm_control_panel.home
         to: "armed_away"
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.contractor_mode
         state: "on"
       - condition: time
         after: "16:00:00"
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         entity_id: input_boolean.contractor_mode
 
   - alias: "Contractor Mode Still Enabled Alert"
     id: "f64b90bf-9234-42d1-a3b7-b34443fd3ea6"
     initial_state: true
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         hours: "/1"
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: state
@@ -1156,8 +1156,8 @@ automation:
           - condition: time
             after: "17:00:00"
             before: "21:00:00"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "👷 Special Mode"
           message: "Contractor mode is still enabled."
@@ -1171,56 +1171,56 @@ automation:
 
   - alias: "Disable Contractor Mode From Alert Action"
     id: "496603d1-c6b1-46c0-9048-8601edd627d4"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: DISABLE_CONTRACTOR_MODE
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         entity_id: input_boolean.contractor_mode
 
   - alias: "Enable Contractor Mode From Alert Action"
     id: "84c0360f-3154-4705-904e-ca50ffedce47"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ENABLE_CONTRACTOR_MODE
-    action:
-      - service: input_boolean.turn_on
+    actions:
+      - action: input_boolean.turn_on
         entity_id: input_boolean.contractor_mode
 
   - alias: "Disable Guest Mode When Getting Home"
     id: "a113f957-602f-44ca-b1a4-559bafab4835"
     initial_state: true
-    trigger:
+    triggers:
       # don't trigger on binary_sensor.anybody_home, because, should we be away when turning this on,
       # it will immediately be turned off, as guest mode will turn the binary sensor on
       # ideally, guest mode should be turned on while home, but reality doesn't always play out like that
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.family_present
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.guest_mode
         state: "on"
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         entity_id: input_boolean.guest_mode
 
   - alias: "Guest Mode Enabled Alert"
     id: "6f1be18f-6a43-4512-b537-0bd8aa1581d2"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.guest_mode
         to: "on"
     mode: queued
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🧳 Special Mode"
           message: "Guest mode enabled."
@@ -1234,13 +1234,13 @@ automation:
 
   - alias: "Guest Mode Disabled Alert"
     id: "f0aff94c-3b99-4917-b399-6f709cdbf80b"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.guest_mode
         to: "off"
     mode: queued
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🧳 Special Mode"
           message: "Guest mode disabled."
@@ -1256,46 +1256,46 @@ automation:
   - alias: "Enable Guest Mode From Alert Action"
     id: "cfeb5963-4854-439b-952e-f1ac37fd125d"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ENABLE_GUEST_MODE
-    action:
-      - service: input_boolean.turn_on
+    actions:
+      - action: input_boolean.turn_on
         entity_id: input_boolean.guest_mode
 
   - alias: "Disable Guest Mode From Alert Action"
     id: "0ad8eed7-dbd3-412f-b1d8-99f3ee74368c"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: DISABLE_GUEST_MODE
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         entity_id: input_boolean.guest_mode
 
   - alias: "Set Vacation"
     id: "a5e5cc6f-f66b-458e-9b63-0a60ef5be6a9"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: calendar.vacation
         to: "on"
       # add hourly trigger too in case changes are made to the event
       # (e.g. i forgot to add an event to the calendar on the night before)
       # this will override any manual changes made by setting the input datetimes directly
-      - platform: time_pattern
+      - trigger: time_pattern
         hours: "/1"
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-    action:
-      - service: input_datetime.set_datetime
+    actions:
+      - action: input_datetime.set_datetime
         entity_id: input_datetime.vacation_start
         data:
           datetime: "{{ ((state_attr('calendar.vacation', 'start_time') or states('input_datetime.vacation_start')) | as_datetime).date() }}"
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         entity_id: input_datetime.vacation_end
         data:
           # all-day events are set by google to until midnight of the next day
@@ -1305,17 +1305,17 @@ automation:
   - alias: "Alert Vacation Start"
     id: "f1be4ad3-042c-4cbd-bb91-99da7bdc5dab"
     initial_state: true
-    trigger:
-      platform: time
+    triggers:
+      trigger: time
       at: "21:00:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.everyday_routine
         state: "off"
       - condition: template
         value_template: "{{ (states('input_datetime.vacation_start') | as_datetime - timedelta(days=1)).date() == now().date() }}"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⏰ Routine Change"
           message: "Wake-up lights will be suspended from tomorrow until {{ states('input_datetime.vacation_end') }}."
@@ -1326,10 +1326,10 @@ automation:
   - alias: "Alert Vacation End"
     id: "e1ce2573-356f-467d-93e4-c7bcb541db9a"
     initial_state: true
-    trigger:
-      platform: time
+    triggers:
+      trigger: time
       at: "21:00:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.everyday_routine
         state: "off"
@@ -1347,8 +1347,8 @@ automation:
                 (states('input_datetime.vacation_end') | as_datetime).date() == now().date()
               )
           }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⏰ Routine Change"
           message: "Wake-up lights will be resumed from tomorrow at {{ states('input_datetime.wake_up_time')[:5] }}."
@@ -1369,11 +1369,11 @@ automation:
     initial_state: true
     # one trigger at the finest rate we ever need, with the coarser rate expressed as a condition:
     # two overlapping time patterns would both fire on the hour and log a "already running" warning
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         minutes: "/10"
         seconds: 0
-    condition:
+    conditions:
       - condition: or
         conditions:
           # baseline: hourly, every day, so the 24 h graph never has a hole in it
@@ -1392,8 +1392,8 @@ automation:
               - condition: time
                 after: "04:00:00"
                 before: "20:00:00"
-    action:
-      - service: homeassistant.update_entity
+    actions:
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.google_travel_time
 
@@ -1415,15 +1415,15 @@ automation:
   # 'https://routes.googleapis.com/directions/v2:computeRoutes'
   - alias: "Notify Pieter Going Home from Work in Cape Town"
     id: "5515c06c-6c69-443d-9549-eb00999e8b95"
-    trigger:
-      platform: zone
+    triggers:
+      trigger: zone
       entity_id: person.pieter_rautenbach
       zone: zone.pieter_work_cape_town
       event: leave
     # this could potentially be improved by checking whether we are both together
     # in which case sending a notification won't make sense
     # seems unlikely though...
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: time
@@ -1437,8 +1437,8 @@ automation:
           - condition: numeric_state
             entity_id: sensor.duration_pieter_work_cape_town
             above: 1
-    action:
-      - service: script.turn_on
+    actions:
+      - action: script.turn_on
         entity_id: script.send_pieter_work_cape_town_to_home_eta
 
   # feeds sensor.nursery_bed, which "Update Sleep Mode From Bed Checks And Motion" acts on.
@@ -1451,27 +1451,27 @@ automation:
   - alias: "Check Whether Child Is In Bed"
     id: "ee89f5eb-4fba-44f2-ac8a-c440f7a60a9c"
     initial_state: true
-    trigger:
+    triggers:
       # a backstop in case motion is missed: whether one is due is up to the condition below
-      - platform: time_pattern
+      - trigger: time_pattern
         minutes: "/1"
         id: "periodic"
       # the motion sensor holds for ~30 s after movement stops, so this is ~90 s after she's back
       # asleep or out of bed
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "off"
         for:
           minutes: 1
         id: "motion_stopped_short"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "off"
         for:
           minutes: 10
         id: "motion_stopped_long"
       # someone turning her lamp up while she's meant to be asleep: she's likely awake
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.nursery_lit
         to: "on"
         id: "lamp_lit"
@@ -1495,7 +1495,7 @@ automation:
       minutes_since_last_check: >-
         {% set last_check = this.attributes.last_triggered %}
         {{ 9999 if last_check is none else ((now() - last_check).total_seconds() / 60) | round(1) }}
-    condition:
+    conditions:
       # past the end too while she's still asleep, or nothing sees her get up
       - condition: template
         value_template: "{{ phase in ['sleep', 'wake_up'] or next_transition == 'asleep_to_awake' }}"
@@ -1528,8 +1528,8 @@ automation:
     # a check takes a while: queue the triggers that arrive meanwhile instead of dropping them
     mode: queued
     max: 3
-    action:
-      - service: script.check_nursery_bed
+    actions:
+      - action: script.check_nursery_bed
         response_variable: answer
       # every wrong answer in the eval was medium or low confidence: ask again before giving up
       - if:
@@ -1545,7 +1545,7 @@ automation:
         else:
           - delay:
               minutes: 1
-          - service: script.check_nursery_bed
+          - action: script.check_nursery_bed
             response_variable: recheck_answer
           - event: nursery_bed_checked
             event_data:
@@ -1563,34 +1563,34 @@ automation:
     # a change
     trace:
       stored_traces: 20
-    trigger:
+    triggers:
       # only a high-confidence answer is trusted, as in sensor.nursery_bed
-      - platform: event
+      - trigger: event
         event_type: nursery_bed_checked
         event_data:
           confidence: "high"
         id: "trusted_bed_check"
       # she's awake and busy in bed: one long burst (the longest seen while settling was
       # 4 min), or many short ones (asleep it's at most 2 in 10 min, awake 5-9)
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "on"
         for:
           minutes: 5
         id: "sustained_movement"
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.nursery_motion_bursts
         above: 3
         id: "frequent_movement"
       # movement that started before she may wake is ignored, and neither trigger above
       # fires again while it carries on, so look again as the phase starts
-      - platform: state
+      - trigger: state
         entity_id: sensor.child_sleep_phase
         to: "wake_up"
         id: "wake_up_started"
       # a cap on the checks that carry on past the end, should none ever see her up: 30 min
       # into the awake phase, which starts 15 min after the end (get_sleep_phase's padding)
-      - platform: time
+      - trigger: time
         at:
           - entity_id: input_datetime.baby_nap_end_time
             offset: "00:45:00"
@@ -1627,32 +1627,32 @@ automation:
         {% else %}
           none
         {% endif %}
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ reason != 'none' }}"
     mode: queued
-    action:
-      - service: "input_boolean.turn_{{ 'on' if reason == 'fell_asleep' else 'off' }}"
+    actions:
+      - action: "input_boolean.turn_{{ 'on' if reason == 'fell_asleep' else 'off' }}"
         target:
           entity_id: input_boolean.baby_sleep_mode
       # still asleep at the cap: wake her with the lamp, as at nap end
       - if: "{{ reason == 'sleep_time_over' and is_state('binary_sensor.nursery_lit', 'off') }}"
         then:
-          - service: light.turn_on
+          - action: light.turn_on
             target:
               entity_id: light.bedroom_bedlamp
             data:
               profile: normal_bedlamp
       # ios will only clear the most recent critical notification from a given tag
       # https://companion.home-assistant.io/docs/notifications/notifications-basic
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
             tag: "routine-bedtime"
       - delay:
           seconds: 5
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🛌 Sleep"
           message: >-
@@ -1703,8 +1703,8 @@ automation:
   - alias: "Start Or Cancel Bedroom Bedlamp Sleep Timer"
     id: "5cbc04a8-9390-4cff-8209-91b553b693e1"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - input_boolean.baby_sleep_mode
           - binary_sensor.baby_monitor_motion_alarm
@@ -1715,18 +1715,18 @@ automation:
         to: ~
       # fires once there's been no motion for 10 min. a template instead of a for, so it still fires
       # after a restart.
-      - platform: template
+      - trigger: template
         value_template: >-
           {{ is_state('binary_sensor.baby_monitor_motion_alarm', 'off') and
              now() - states.binary_sensor.baby_monitor_motion_alarm.last_changed >= timedelta(minutes=10) }}
       # she's restless: the same triggers as "Update Sleep Mode From Bed Checks And Motion".
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "on"
         for:
           minutes: 5
         id: "sustained_movement"
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.nursery_motion_bursts
         above: 3
         id: "frequent_movement"
@@ -1760,7 +1760,7 @@ automation:
       # the timer is running, whether we started it or someone set it by hand.
       timer_running: "{{ not is_state('timer.bedroom_bedlamp_timer', 'idle') }}"
     mode: queued
-    action:
+    actions:
       # start the timer: 10 min to dim, 30 min to turn off. if it's already running, leave it,
       # unless her lamp was just dimmed or turned up: then restart the timer, to 30 min before
       # turning it off, or 10 min before dimming it again.
@@ -1768,7 +1768,7 @@ automation:
           {{ (dim_wanted or off_wanted) and
              (not timer_running or trigger.entity_id == 'binary_sensor.nursery_lit') }}
         then:
-          - service: timer.start
+          - action: timer.start
             target:
               entity_id: timer.bedroom_bedlamp_timer
             data:
@@ -1781,7 +1781,7 @@ automation:
              (is_state('input_boolean.baby_sleep_mode', 'on') or
               trigger.entity_id == 'input_boolean.baby_sleep_mode') }}
         then:
-          - service: timer.cancel
+          - action: timer.cancel
             target:
               entity_id: timer.bedroom_bedlamp_timer
 
@@ -1791,8 +1791,8 @@ automation:
   - alias: "Dim Or Turn Off Bedroom Bedlamp When Timer Finishes"
     id: "12ef5d60-ea74-4405-b9fa-0e4baab55567"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.bedroom_bedlamp_timer
@@ -1803,7 +1803,7 @@ automation:
         {{ states('sensor.nursery_motion_bursts') | int(0) > 3 or
            (is_state('binary_sensor.baby_monitor_motion_alarm', 'on') and
             now() - states.binary_sensor.baby_monitor_motion_alarm.last_changed >= timedelta(minutes=5)) }}
-    action:
+    actions:
       # dim her lamp if keep night light is on, or if she's asleep, not restless and the lamp is
       # bright. otherwise turn it off: it's already dimmed, or someone set the timer while she was awake.
       - if: >-
@@ -1813,7 +1813,7 @@ automation:
         then:
           # change only the brightness, so she keeps her colour. 1% matches night_brightness_only_bedlamp
           # (3/255), so binary_sensor.nursery_lit turns off as it fades.
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.fade_light
             data:
@@ -1822,7 +1822,7 @@ automation:
                 target_brightness_pct: 1
                 transition_duration: 60
         else:
-          - service: light.turn_off
+          - action: light.turn_off
             target:
               entity_id: light.bedroom_bedlamp
 
@@ -1830,8 +1830,8 @@ automation:
     id: "c85b1a55-74fe-4576-8ef4-346d1c94c31e"
     # the state needs to survive a restart to prevent turning this on accidentally when it
     # was disabled on purpose
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "on"
     variables:
@@ -1859,7 +1859,7 @@ automation:
         {% set checked = state_attr('sensor.nursery_bed', 'last_confident_check') | as_datetime(none) %}
         {{ is_state('sensor.nursery_bed', 'occupied') and
            checked is not none and checked >= session_start | as_datetime }}
-    condition:
+    conditions:
       # not gated on the lamp: she may keep a night light on, so it says nothing about
       # whether we're in the room
       - condition: template
@@ -1875,12 +1875,12 @@ automation:
         # can be to Charging or Full
         state: 'Not Charging'
     mode: single
-    action:
+    actions:
       # only when she's in bed. if that's not known, look now and alert only if she's there
       # (or the check failed)
       - if: "{{ not known_in_bed }}"
         then:
-          - service: script.check_nursery_bed
+          - action: script.check_nursery_bed
             response_variable: answer
           - event: nursery_bed_checked
             event_data:
@@ -1894,11 +1894,11 @@ automation:
       # only during night => critical?
       # example to split: "Alert If Garages Opened Or Closed When Not Supposed To"
       # blocking call
-      - service: script.take_snapshot
+      - action: script.take_snapshot
         data:
           camera_entity: camera.baby_monitor_profile000
           subdirectory: "baby_monitor"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🧸 Nursery"
           message: "Motion detected!"
@@ -1934,18 +1934,18 @@ automation:
   - alias: "Mute Nursery Motion Alerts From Alert Action"
     id: "7d32c330-29a0-4830-9286-6a7be31af19d"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: MUTE_NURSERY_MOTION
-    action:
-      - service: automation.turn_off
+    actions:
+      - action: automation.turn_off
         target:
           entity_id: automation.notify_when_motion_detected_in_the_nursery
       # same tag, so it replaces the motion alert. sent where the alert goes, so whoever else
       # gets it knows one of us muted it
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🧸 Nursery"
           message: >-
@@ -1962,9 +1962,9 @@ automation:
   - alias: "Re-enable Nursery Motion Alerts"
     id: "63985a30-cc4b-4499-8d21-23011e695fdc"
     initial_state: true
-    trigger:
+    triggers:
       # each start twice, as a fallback if HA is down for one
-      - platform: time
+      - trigger: time
         at:
           - entity_id: input_datetime.baby_nap_start_time
             offset: "-00:30:00"
@@ -1974,14 +1974,14 @@ automation:
             offset: "-00:30:00"
           - entity_id: input_datetime.baby_bedtime_start_time
             offset: "-00:15:00"
-    condition:
+    conditions:
       # turn_on is a no-op when it's already on, so this is only to keep last_triggered and
       # the traces meaning a mute was cleared
       - condition: state
         entity_id: automation.notify_when_motion_detected_in_the_nursery
         state: "off"
-    action:
-      - service: automation.turn_on
+    actions:
+      - action: automation.turn_on
         target:
           entity_id: automation.notify_when_motion_detected_in_the_nursery
 
@@ -1989,38 +1989,38 @@ automation:
     id: "106574a8-11b2-4679-aff1-f5b25b8e0b74"
     # the pressure pad isn't detecting presence reliably, atm
     initial_state: false
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.bed_occupancy_bed_occupied
         to: "on"
         for:
           seconds: 30
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.bed_occupancy_bed_occupied
         to: "off"
         for:
           seconds: 30
-    action:
-      - service: "input_boolean.turn_{{ trigger.to_state.state }}"
+    actions:
+      - action: "input_boolean.turn_{{ trigger.to_state.state }}"
         target:
           entity_id: input_boolean.baby_sleep_mode
 
   - alias: "Handle Sleep Mode From Alert Action"
     id: "7a1711ca-b9c7-4e2b-b5ba-1dce04aca077"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: SLEEP_OFF
         id: "off"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: SLEEP_ON
         id: "on"
-    action:
-      - service: "input_boolean.turn_{{ trigger.id }}"
+    actions:
+      - action: "input_boolean.turn_{{ trigger.id }}"
         target:
           entity_id: input_boolean.baby_sleep_mode
 
@@ -2029,12 +2029,12 @@ automation:
   - alias: "Notify Sleep Duration When Sleep Mode Turned Off By Hand"
     id: "e961cbc1-68e0-404d-be37-279ab985c54c"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         from: "on"
         to: "off"
-    condition:
+    conditions:
       # "Update Sleep Mode From Bed Checks And Motion" decides whether she's asleep. if this
       # change's context doesn't match that automation's latest run, it didn't make the
       # change, so it was done by hand
@@ -2042,8 +2042,8 @@ automation:
         value_template: >-
           {{ trigger.to_state.context.id !=
              states.automation.update_sleep_mode_from_bed_checks_and_motion.context.id }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🛌 Sleep"
           message: >-
@@ -2059,22 +2059,22 @@ automation:
   - alias: "Clear Nursery Motion Notifications When Sleep Mode Changes"
     id: "0898da8b-9333-4aa2-8ca7-46dcdd30a3ca"
     initial_state: true
-    trigger:
+    triggers:
       # on: she's settled, so the settling-in alerts are stale
       # off: the sleep session is over
-      - platform: state
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         to:
           - "on"
           - "off"
       # during a struggling settle sleep mode never armed, so the action turns off something
       # already off: no state change, and the trigger above would never fire
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: SLEEP_OFF
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -2083,27 +2083,27 @@ automation:
   - alias: "Turn On Bedroom Bedlamp When Sleep Mode Disabled"
     id: "fb5d83c6-5e79-456b-a525-a75942d0165b"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         to: "off"
       # during a struggling settle sleep mode never armed, so the action turns off something
       # already off: no state change, and the trigger above would never fire
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: SLEEP_OFF
-    condition:
+    conditions:
       # the same window "Notify When Motion Detected In The Nursery" alerts in
       - condition: template
         value_template: >-
           {% from 'baby.jinja' import in_nursery_alert_window %}
           {{ in_nursery_alert_window() }}
-    action:
+    actions:
       - if:
           - "{{ is_state('timer.bedroom_bedlamp_timer', 'active') }}"
         then:
-          - service: timer.cancel
+          - action: timer.cancel
             target:
               entity_id: timer.bedroom_bedlamp_timer
       # dim if she's only just gone down, normal once she's had a real stretch. same
@@ -2134,13 +2134,13 @@ automation:
             entity_id: light.bedroom_bedlamp
             state: "on"
         then:
-          - service: light.turn_on
+          - action: light.turn_on
             target:
               entity_id: light.bedroom_bedlamp
             data:
               profile: night_brightness_only_bedlamp
         else:
-          - service: light.turn_on
+          - action: light.turn_on
             target:
               entity_id: light.bedroom_bedlamp
             data:
@@ -2149,14 +2149,14 @@ automation:
   - alias: "Turn On Bedroom Bedlamp Before Afternoon Nap"
     id: "6285c20a-1e7b-4855-bd90-b910ad7bc1bd"
     initial_state: true
-    trigger:
+    triggers:
       # fires 30 min before nap start, so the lamp is ready when she's put down
-      - platform: time
+      - trigger: time
         at:
           - entity_id: input_datetime.baby_nap_start_time
             offset: "-00:30:00"
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: light.bedroom_bedlamp
         data:
@@ -2170,10 +2170,10 @@ automation:
   - alias: "Child Nap Wake-up Time"
     id: "43756d24-898a-4e10-89e1-409a883250d7"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.baby_nap_end_time
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.nursery_lit
         state: "off"
@@ -2182,8 +2182,8 @@ automation:
         value_template: >-
           {{ is_state('input_boolean.baby_sleep_mode', 'off') or
              now() - states.input_boolean.baby_sleep_mode.last_changed >= timedelta(minutes=45) }}
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: light.bedroom_bedlamp
         data:
@@ -2195,8 +2195,8 @@ automation:
   # window opens – on a state trigger that bed never changes, so nothing would dim all night
   - alias: "Dim Nearby Lights At Child Bedtime"
     id: "120789be-ab7f-47d2-9690-1ff096db0490"
-    trigger:
-      - platform: template
+    triggers:
+      - trigger: template
         value_template: >-
           {% from 'baby.jinja' import in_nursery_bedtime_window %}
           {{ is_state('sensor.nursery_bed', 'occupied') and
@@ -2208,13 +2208,13 @@ automation:
             entity_id: light.hallway
             state: "on"
         then:
-          - service: light.turn_on
+          - action: light.turn_on
             target:
               entity_id:
                 - light.hallway
             data:
               profile: low_tp_link_rgb
-      - service: light.turn_off
+      - action: light.turn_off
         target:
           entity_id:
             - light.foyer
@@ -2223,10 +2223,10 @@ automation:
   - alias: "Force To Night Light If Bedlamp Turned On During Bedtime"
     id: "712eabae-eb11-4b0e-95c0-ffa645113ac7"
     initial_state: true
-    trigger:
+    triggers:
       # off to on only: brightening a lamp that's already on is left alone, so a brighter
       # light sticks when we need it (e.g. changing sheets)
-      - platform: state
+      - trigger: state
         entity_id: light.bedroom_bedlamp
         from: "off"
         to: "on"
@@ -2259,7 +2259,7 @@ automation:
                 {{ (nap_start <= now_time <= nap_dim_end) or (now_time >= bedtime_start or now_time <= bedtime_dim_end) }}
           sequence:
             # so she keeps her colour. no timer: a night light may stay on
-            - service: light.turn_on
+            - action: light.turn_on
               target:
                 entity_id: light.bedroom_bedlamp
               data:
@@ -2270,26 +2270,26 @@ automation:
   - alias: "Turn On Bug Zapper"
     id: "dad30264-ab99-41df-83ee-a9ff0e768146"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunset
         offset: "-01:00:00"
-      - platform: time
+      - trigger: time
         at: "18:00:00"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.anybody_home
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-      - platform: state
+      - trigger: state
         entity_id:
           - binary_sensor.home_zone_019_music_room_door
           - binary_sensor.home_zone_020_braai_room_door
         to: "on"
         for:
           minutes: 2
-    condition:
+    conditions:
       - condition: or
         conditions:
           - condition: state
@@ -2322,8 +2322,8 @@ automation:
       - condition: state
         entity_id: binary_sensor.raining
         state: "off"
-    action:
-      - service: weather.get_forecasts
+    actions:
+      - action: weather.get_forecasts
         target:
           entity_id: weather.openweathermap
         data:
@@ -2336,20 +2336,20 @@ automation:
       # basically no rain in the next 5 hours
       # true if at least one forecast value has a precipitation value of greater or equal to 1 mm
       - condition: "{{ hourly['weather.openweathermap']['forecast'][0:5] | map(attribute='precipitation') | select('ge', 1) | list | length == 0 }}"
-      - service: switch.turn_on
+      - action: switch.turn_on
         target:
           entity_id: switch.bug_zapper
 
   - alias: "Switch Off Bug Zapper When The Doors Are Closed"
     id: "08dbbbaa-5708-4808-8441-57ddc69bd9a3"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.home_zone_019_music_room_door
           - binary_sensor.home_zone_020_braai_room_door
         to: "off"
-    condition:
+    conditions:
       - condition: state
         entity_id: switch.bug_zapper
         state: "on"
@@ -2359,29 +2359,29 @@ automation:
       - condition: state
         entity_id: binary_sensor.home_zone_020_braai_room_door
         state: "off"
-    action:
-      - service: switch.turn_off
+    actions:
+      - action: switch.turn_off
         target:
           entity_id: switch.bug_zapper
 
   - alias: "Switch Off Bug Zapper When We Go To Bed"
     id: "c54d5d40-a900-4013-98f5-e968be87a0b6"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         to: "on"
-      - platform: time
+      - trigger: time
         at: "19:00:00"
-      - platform: state
+      - trigger: state
         entity_id:
           - light.bedroom_bedlamp
           - light.living_room_lamp
           - light.rouve_bedside
           - light.pieter_bedside
         to: "off"
-    action:
-      - service: switch.turn_off
+    actions:
+      - action: switch.turn_off
         target:
           entity_id: switch.bug_zapper
 
@@ -2412,27 +2412,27 @@ automation:
     initial_state: true
     # a later trigger, e.g. the ac turned on soon after the lights went off, starts the delay over
     mode: restart
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - climate.main_bedroom_ac
         # trigger only on state changes
         to: null
         # attribute: preset_mode
         # to: "sleep"
-      - platform: state
+      - trigger: state
         entity_id: light.main_bedroom_group
         to: "off"
-    condition:
+    conditions:
       - condition: time
         after: "19:00:00"
         before: "06:00:00"
-    action:
+    actions:
       # in case the ac was just turned on, some entities become available, so make sure they are before acting on them
       - wait_template: "{{ not is_state('climate.main_bedroom_ac', 'off') }}"
         timeout: "00:00:15"
         continue_on_timeout: false
-      - service: switch.turn_off
+      - action: switch.turn_off
         target:
           entity_id: switch.main_bedroom_ac_display
       # a just-started unit can ignore the command or turn its display back on
@@ -2440,7 +2440,7 @@ automation:
       - condition: state
         entity_id: switch.main_bedroom_ac_display
         state: "on"
-      - service: switch.turn_off
+      - action: switch.turn_off
         target:
           entity_id: switch.main_bedroom_ac_display
 
@@ -2449,8 +2449,8 @@ automation:
   - alias: "Turn On Living Room AC"
     id: "7c561ce0-7a57-4857-9516-ef638ce37293"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.pieter_present
           # - binary_sensor.rouve_present
@@ -2459,29 +2459,29 @@ automation:
           - "unavailable"
           - "unknown"
         id: "presence"
-      - platform: state
+      - trigger: state
         entity_id: alarm_control_panel.home
         from: "armed_away"
         to: "disarmed"
         id: "presence"
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.office_temperature
         # same as matching condition below
         above: 24.4
         id: "rising_temp"
-      - platform: template
+      - trigger: template
         # same as matching condition below
         value_template: >-
           {% set outside_temp = states('sensor.outside_temperature_filtered') | float(0) %}
           {% set inside_temp = states('sensor.office_temperature') | float(0) %}
           {{ outside_temp > inside_temp + 1 }}
         id: "rising_temp"
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.office_temperature
         # same as matching condition below
         below: 16.1
         id: "falling_temp"
-      - platform: template
+      - trigger: template
         # same as matching condition below
         value_template: >-
           {% set outside_temp = states('sensor.outside_temperature_filtered') | float(0) %}
@@ -2489,7 +2489,7 @@ automation:
           {{ outside_temp < inside_temp - 3 }}
         id: "falling_temp"
       # outside simmer trigger? perhaps not, since we really care what it feels like inside.
-      - platform: state
+      - trigger: state
         entity_id: sensor.inside_thermal_perception
         # same as matching condition below
         to:
@@ -2508,10 +2508,10 @@ automation:
           minutes: 5
         id: "temp_perception"
       # check at regular intervals? why would we need to, if our triggers are otherwise correct?
-      - platform: time
+      - trigger: time
         at: "09:00:00"
         id: "time_based"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.disable_auto_on_ac
         state: "off"
@@ -2631,8 +2631,8 @@ automation:
       # - condition: numeric_state
       #   entity_id: sensor.battery_charge_variance
       #   above: 15
-    action:
-      - service: climate.turn_on
+    actions:
+      - action: climate.turn_on
         target:
           entity_id: climate.living_room_ac
       - wait_template: "{{ not is_state('climate.living_room_ac', 'off') }}"
@@ -2655,38 +2655,38 @@ automation:
                       - freezing
             sequence:
              # https://github.com/mill1000/midea-ac-py/issues/284
-              - service: climate.set_temperature
+              - action: climate.set_temperature
                 target:
                   entity_id: climate.living_room_ac
                 data:
                   temperature: 20
-              - service: climate.set_hvac_mode
+              - action: climate.set_hvac_mode
                 target:
                   entity_id: climate.living_room_ac
                 data:
                   hvac_mode: "heat"
         default:
-          - service: climate.set_temperature
+          - action: climate.set_temperature
             target:
               entity_id: climate.living_room_ac
             data:
               temperature: 25
-          - service: climate.set_hvac_mode
+          - action: climate.set_hvac_mode
             target:
               entity_id: climate.living_room_ac
             data:
               hvac_mode: "cool"
-      - service: climate.set_fan_mode
+      - action: climate.set_fan_mode
         target:
           entity_id: climate.living_room_ac
         data:
           fan_mode: "medium"
-      - service: climate.set_swing_mode
+      - action: climate.set_swing_mode
         target:
           entity_id: climate.living_room_ac
         data:
           swing_mode: "both"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🌡️ Climate Control"
           message: >-
@@ -2727,16 +2727,16 @@ automation:
   - alias: "Turn Off Living Room AC"
     id: "ce0f5e96-3b69-466c-9e47-b9e0f3f292dc"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.outside_temperature
         # same as matching condition below
         below: 24.1
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.outside_temperature
         # same as matching condition below
         above: 17.9
-      - platform: state
+      - trigger: state
         # we use the OUTSIDE sensor here, since the house will tend to this, but delayed due to thermal mass
         entity_id: sensor.outside_thermal_perception
         # same as matching condition below
@@ -2744,11 +2744,11 @@ automation:
           - comfortable
         for:
           minutes: 5
-      - platform: time
+      - trigger: time
         at: "17:30:00"
       # sensor.living_room_ac_power < x for 30 min? => it's basically been running the fan only
       # unless temp diff more than 10 degrees
-    condition:
+    conditions:
       - condition: time
         after: "09:30:00"
         before: "17:31:00"
@@ -2812,60 +2812,60 @@ automation:
               - slightly_cool
               - comfortable
               - slightly_warm
-    action:
+    actions:
       # or notify with actions to turn off or extend for 1 hour
-      - service: climate.turn_off
+      - action: climate.turn_off
         target:
           entity_id: climate.living_room_ac
 
   - alias: "Handle AC Event"
     id: "8b70e090-111b-43ee-8b08-53ebc65a19cb"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: TURN_OFF_AC
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: TURN_OFF_AC_AND_DISABLE
         id: "disable"
-    action:
+    actions:
       - wait_template: "{{ not is_state(trigger.event.data.action_data.entity_id, 'on') }}"
         timeout: "00:00:10"
         continue_on_timeout: false
-      - service: climate.turn_off
+      - action: climate.turn_off
         target:
           entity_id: "{{ trigger.event.data.action_data.entity_id }}"
       - condition: trigger
         id: "disable"
-      - service: input_boolean.turn_on
+      - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.disable_auto_on_ac
 
   - alias: "Reset Auto On AC Governor"
     id: "76301116-ecd0-493b-9afc-78411d601125"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "05:00:00"
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.disable_auto_on_ac
 
   - alias: "Handle Bathroom Timers"
     id: "26ce241d-177b-4491-81ee-2738b2eee582"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - switch.main_bathroom_light
           - switch.main_bathroom_fan
           - switch.bathroom_light
           - switch.bathroom_fan
-    action:
+    actions:
       - variables:
           timer_id: "{{ trigger.entity_id | replace('switch', 'timer') ~ '_timer' }}"
           is_light: "{{ 'bathroom_light' in trigger.entity_id }}"
@@ -2875,7 +2875,7 @@ automation:
               - condition: template
                 value_template: "{{ is_state(trigger.entity_id, 'on') and is_light and is_daytime }}"
             sequence:
-              - service: timer.start
+              - action: timer.start
                 target:
                   entity_id: "{{ timer_id }}"
                 data:
@@ -2884,24 +2884,24 @@ automation:
               - condition: template
                 value_template: "{{ is_state(trigger.entity_id, 'on') and not is_light }}"
             sequence:
-              - service: timer.start
+              - action: timer.start
                 target:
                   entity_id: "{{ timer_id }}"
                 data:
                   duration: "00:15:00"
         default:
-          - service: timer.cancel
+          - action: timer.cancel
             target:
               entity_id: "{{ timer_id }}"
 
   - alias: "Handle Bathroom Timers At Sunrise"
     id: "c494ded5-c771-49c0-ad85-92013f0a9671"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.daytime
         to: "on"
-    action:
+    actions:
       - repeat:
           for_each:
             - switch.main_bathroom_light
@@ -2915,7 +2915,7 @@ automation:
                 is_light: "{{ 'bathroom_light' in timer_id }}"
             - condition: template
               value_template: "{{ is_state(switch_id, 'on') and is_state(timer_id, 'idle') }}"
-            - service: timer.start
+            - action: timer.start
               target:
                 entity_id: "{{ timer_id }}"
               data:
@@ -2924,11 +2924,11 @@ automation:
   - alias: "Handle Bathroom Timers At Sunset"
     id: "fde4eaca-5648-4eca-bfab-7f3d79552dfe"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.daytime
         to: "off"
-    action:
+    actions:
       - repeat:
           for_each:
             - switch.main_bathroom_light
@@ -2942,56 +2942,56 @@ automation:
                 is_light: "{{ 'bathroom_light' in timer_id }}"
             - condition: template
               value_template: "{{ is_light and not is_state(timer_id, 'idle') }}"
-            - service: timer.cancel
+            - action: timer.cancel
               target:
                 entity_id: "{{ timer_id }}"
 
   - alias: "Turn Off Bathroom Fan"
     id: "de9d354c-912e-4683-b8df-42e9dca58425"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.main_bathroom_fan_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.bathroom_fan_timer
-    action:
-      - service: switch.turn_off
+    actions:
+      - action: switch.turn_off
         target:
           entity_id: "{{ trigger.event.data.entity_id | replace('timer.', 'switch.') | replace('_timer', '') }}"
 
   - alias: "Turn Off Bathroom Light"
     id: "75b24d88-6e5a-4549-874c-02aec4a1d95b"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.main_bathroom_light_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.bathroom_light_timer
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.daytime
         state: "on"
-    action:
-      - service: switch.turn_off
+    actions:
+      - action: switch.turn_off
         target:
           entity_id: "{{ trigger.event.data.entity_id | replace('timer.', 'switch.') | replace('_timer', '') }}"
 
   - alias: "Set Trash and Recycling Reminders"
     id: "0106ec38-40d7-49e5-be8f-e905c24519af"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "05:00:00"
-    action:
-      - service: input_boolean.turn_on
+    actions:
+      - action: input_boolean.turn_on
         target:
           entity_id:
             - input_boolean.trash_reminder
@@ -3000,22 +3000,22 @@ automation:
   - alias: "Reminder To Take Out The Trash"
     id: "6f40cf58-7a12-456d-8a42-01ca56b95872"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at:
           - "06:45:00"
           - "07:00:00"
-      - platform: time
+      - trigger: time
         at:
           - "07:15:00"
         id: "final_reminder"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.pieter_present
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.trash_reminder
         state: "on"
@@ -3027,12 +3027,12 @@ automation:
         before: "07:30:00"
         weekday:
           - tue
-    action:
+    actions:
       - if:
           - condition: trigger
             id: "final_reminder"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⏰ Routine"
               message: "Last chance to put out the trash!"
@@ -3045,11 +3045,11 @@ automation:
                     name: default
                     critical: 1
                     volume: 0.3
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.trash_reminder
         else:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⏰ Routine"
               message: "Remember to put out the trash."
@@ -3071,23 +3071,23 @@ automation:
   - alias: "Reminder To Take Out The Recycling"
     id: "539ca799-69ea-4727-8929-8bb481298af7"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at:
           - "12:00:00"
           - "12:15:00"
           - "12:30:00"
-      - platform: time
+      - trigger: time
         at:
           - "12:45:00"
         id: "final_reminder"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.pieter_present
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.recycling_reminder
         state: "on"
@@ -3099,12 +3099,12 @@ automation:
         before: "13:00:00"
         weekday:
           - tue
-    action:
+    actions:
       - if:
           - condition: trigger
             id: "final_reminder"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⏰ Routine"
               message: "Last chance to put out the recycling!"
@@ -3117,11 +3117,11 @@ automation:
                     name: default
                     critical: 1
                     volume: 0.3
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.recycling_reminder
         else:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⏰ Routine"
               message: "Remember to put out the recycling."
@@ -3142,38 +3142,38 @@ automation:
 
   - alias: "Reset Routine Reminders"
     id: "84b06a96-a13b-46c1-b15c-41542bbcd05c"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: TRASH_PUT_OUT
         id: "trash"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: RECYCLING_PUT_OUT
         id: "recycling"
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: "input_boolean.{{ trigger.id }}_reminder"
 
   - alias: "Reminder To Go Home"
     id: "463a0f9e-9fc5-4e5f-b8a3-8350ed2c452e"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.go_home_reminder
-      - platform: state
+      - trigger: state
         entity_id: person.pieter_rautenbach
         to: "Park"
         for:
           minutes: 5
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.go_home_reminder
-    condition:
+    conditions:
       - condition: state
         entity_id: person.pieter_rautenbach
         # https://community.home-assistant.io/t/device-tracker-zone-name-capitalization/22138/7
@@ -3185,12 +3185,12 @@ automation:
       - condition: state
         entity_id: timer.go_home_reminder
         state: "idle"
-    action:
+    actions:
       # this fires again every 5 min while still out, and ios will only clear the most
       # recent critical notification from a given tag, so clear the previous reminder
       # before sending the next one to stop them stacking up unclearable
       # https://companion.home-assistant.io/docs/notifications/notifications-basic
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -3203,7 +3203,7 @@ automation:
       - condition: state
         entity_id: person.pieter_rautenbach
         state: "Park"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⏰ Routine"
           message: >-
@@ -3217,7 +3217,7 @@ automation:
                 name: default
                 critical: 1
                 volume: 0.3
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: timer.go_home_reminder
         data:
@@ -3226,17 +3226,17 @@ automation:
   - alias: "Cancel Go Home Reminder"
     id: "e4e4b1e9-c759-476f-9816-f169b783839c"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: person.pieter_rautenbach
         to: "home"
-    action:
+    actions:
       # cancel first, otherwise a timer.finished landing mid-sequence can queue
       # another reminder that we then never clear. cancelling an idle timer is a no-op
-      - service: timer.cancel
+      - action: timer.cancel
         target:
           entity_id: timer.go_home_reminder
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -3245,20 +3245,20 @@ automation:
   - alias: "Send Bedtime Update"
     id: "a57345d4-eec3-42b6-970d-84e2b77fb646"
     initial_state: true
-    trigger:
+    triggers:
       # note: we cannot use this, since we're using a positive offset
       # https://www.home-assistant.io/docs/automation/trigger/#sensors-of-datetime-device-class-with-offsets
-      - platform: template
+      - trigger: template
         value_template: >-
           {% set current = now().replace(second=0).replace(microsecond=0) %}
           {% set target = states('input_datetime.go_home_reminder') | today_at + timedelta(minutes=30) %}
           {{ current == target }}
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.guest_mode
         state: "off"
     actions:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "⏰ Bedtime Update"
           message: >-
@@ -3294,17 +3294,17 @@ automation:
   - alias: "Notify When Washing Machine Is Done"
     id: "0abd30f1-6eac-40d1-ae56-24a8afab7def"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.washing_machine_running
         from: "on"
         to: "off"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.guest_mode
         state: "off"
     actions:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🧺 Washing Machine"
           message: >-
@@ -3317,8 +3317,8 @@ automation:
   - alias: "Notify When Tumble Dryer Is Done"
     id: "4adc04b0-cbac-43cf-ae0f-aa9a224204d5"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.tumble_dryer_running
         from: "on"
         to: "off"
@@ -3329,7 +3329,7 @@ automation:
     #     value_template: "{{ trigger.from_state.state not in ['unknown', 'unavailable'] }}"
     actions:
       # counted regardless of guest mode
-      - service: counter.increment
+      - action: counter.increment
         target:
           entity_id: counter.tumble_dryer_cycles
       - condition: state
@@ -3339,7 +3339,7 @@ automation:
       - variables:
           cycles: "{{ states('counter.tumble_dryer_cycles') | int }}"
           clean: "{{ cycles > 6 }}"
-      - service: notify.family
+      - action: notify.family
         data:
           title: "♨️ Tumble Dryer"
           message: >-
@@ -3361,14 +3361,14 @@ automation:
   - alias: "Notify When Dishwasher Is Done"
     id: "b3c48682-caec-480e-a417-9138703de430"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.dishwasher_running
         from: "on"
         to: "off"
     actions:
       # counted regardless of guest mode
-      - service: counter.increment
+      - action: counter.increment
         target:
           entity_id: counter.dishwasher_cycles
       - condition: state
@@ -3378,7 +3378,7 @@ automation:
       - variables:
           cycles: "{{ states('counter.dishwasher_cycles') | int }}"
           clean: "{{ cycles > 9 }}"
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🍽️ Dishwasher"
           message: >-
@@ -3400,23 +3400,23 @@ automation:
   - alias: "Reset Large Appliance Cycles"
     id: "f91071b4-479d-48fa-8dcb-24aeb496fdad"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: TUMBLE_DRYER_CLEANED
         id: "tumble_dryer"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: DISHWASHER_CLEANED
         id: "dishwasher"
-    action:
-      - service: counter.reset
+    actions:
+      - action: counter.reset
         target:
           entity_id: "counter.{{ trigger.id }}_cycles"
       # the action only dismisses it on the phone that tapped done
-      - service: notify.family
+      - action: notify.family
         data:
           message: "clear_notification"
           data:
@@ -3425,25 +3425,25 @@ automation:
   - alias: "Reset Washing Machine Maintenance"
     id: "a068627b-4c8e-4a82-bee7-a094897b0d23"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: WASHING_MACHINE_DRUM_CLEANED
         id: "drum"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: WASHING_MACHINE_DRAIN_FILTER_CLEANED
         id: "drain_filter"
-    action:
-      - service: input_datetime.set_datetime
+    actions:
+      - action: input_datetime.set_datetime
         target:
           entity_id: "input_datetime.washing_machine_{{ trigger.id }}_cleaned"
         data:
           datetime: "{{ now() }}"
       # the action only dismisses it on the phone that tapped done
-      - service: notify.family
+      - action: notify.family
         data:
           message: "clear_notification"
           data:
@@ -3453,10 +3453,10 @@ automation:
   - alias: "Clean Washing Machine Drum"
     id: "4ea4f3c3-a72d-463c-a8ff-14d398af3591"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "12:00:00"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {% set cleaned = states('input_datetime.washing_machine_drum_cleaned') | as_datetime | as_local %}
@@ -3465,7 +3465,7 @@ automation:
         entity_id: binary_sensor.anybody_home
         state: "on"
     actions:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🧺 Washing Machine"
           message: >-
@@ -3484,10 +3484,10 @@ automation:
   - alias: "Clean Washing Machine Drain Filter"
     id: "6453b802-9b70-448f-9cbe-f9f49498b9c3"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "12:00:00"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {% set cleaned = states('input_datetime.washing_machine_drain_filter_cleaned') | as_datetime | as_local %}
@@ -3496,7 +3496,7 @@ automation:
         entity_id: binary_sensor.anybody_home
         state: "on"
     actions:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🧺 Washing Machine"
           message: >-
@@ -3515,10 +3515,10 @@ automation:
   - alias: "Check And Clean Tumble Dryer Heat Exchanger"
     id: "9af047f9-49fa-4518-a7bb-350b437ca9f3"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "12:00:00"
-    condition:
+    conditions:
       - condition: numeric_state
         entity_id: counter.tumble_dryer_cycles
         above: 6
@@ -3526,7 +3526,7 @@ automation:
         entity_id: binary_sensor.anybody_home
         state: "on"
     actions:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "♨️ Tumble Dryer"
           message: >-
@@ -3544,10 +3544,10 @@ automation:
   - alias: "Clean Dishwasher Filter"
     id: "08f2c851-8775-498e-b2ff-ee570c00cf9d"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "19:00:00"
-    condition:
+    conditions:
       - condition: numeric_state
         entity_id: counter.dishwasher_cycles
         above: 9
@@ -3555,7 +3555,7 @@ automation:
         entity_id: binary_sensor.anybody_home
         state: "on"
     actions:
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🍽️ Dishwasher"
           message: >-

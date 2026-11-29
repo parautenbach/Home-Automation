@@ -201,9 +201,13 @@ template:
             {{ marine_hour_value(hours, param) }}
         availability: "{{ value != '' }}"
         state: "{{ value | float(0) }}"
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.stormglass_simon_s_town_swell_direction
+    # unavailable would otherwise read as 0°, i.e. north
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | is_number }}"
     sensor:
       - name: "Stormglass Simon's Town Swell Direction Named"
         unique_id: "f10b62e6-7884-4850-b0d6-81b5db962f31"
@@ -217,9 +221,13 @@ template:
           {{ get_icon_direction_8(bearing) }}
         attributes:
           bearing: "{{ bearing }}"
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.stormglass_simon_s_town_wave_direction
+    # unavailable would otherwise read as 0°, i.e. north
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | is_number }}"
     sensor:
       - name: "Stormglass Simon's Town Wave Direction Named"
         unique_id: "1393bbe3-3503-4ea4-99d6-a6a98c645864"
@@ -233,9 +241,13 @@ template:
           {{ get_icon_direction_8(bearing) }}
         attributes:
           bearing: "{{ bearing }}"
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.stormglass_simon_s_town_current_direction
+    # unavailable would otherwise read as 0°, i.e. north
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.to_state.state | is_number }}"
     sensor:
       - name: "Stormglass Simon's Town Current Direction Named"
         unique_id: "1f378862-f1db-46d6-a188-2dd7914fe2a3"

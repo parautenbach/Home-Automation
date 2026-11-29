@@ -159,12 +159,24 @@ template:
   # background on the original delta-tracking approach this replaced:
   # https://community.home-assistant.io/t/snmp-bandwidth-monitor/7122
   # https://community.home-assistant.io/t/snmp-bandwidth-monitor-using-statistics-and-a-utility-meter/176971
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.snmp_wan_in_64
+    # a dropout makes the speed unavailable. the first reading after it has no previous
+    # value to compare with, and a counter that restarted after a router reboot gives a
+    # negative delta, so both are skipped
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ not trigger.to_state.state | is_number
+             or (trigger.from_state is not none
+                 and trigger.from_state.state | is_number
+                 and trigger.to_state.state | float >= trigger.from_state.state | float) }}
     sensor:
       - name: "Internet Speed In"
         unique_id: "cb6da88f-f6b0-46ba-a003-6dcce4999e18"
+        availability: "{{ trigger.to_state.state | is_number }}"
+        # the defaults keep this safe when the reading is unavailable
         state: >-
           {% set to = trigger.to_state.state | float(0) %}
           {% set from = trigger.from_state.state | float(0) if trigger.from_state else to %}
@@ -172,12 +184,24 @@ template:
           {{ (((to - from) * 8) / time_delta / 1000000) | round(3) if time_delta > 0 else 0 }}
         device_class: data_rate
         unit_of_measurement: 'Mbit/s'
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.snmp_wan_out_64
+    # a dropout makes the speed unavailable. the first reading after it has no previous
+    # value to compare with, and a counter that restarted after a router reboot gives a
+    # negative delta, so both are skipped
+    conditions:
+      - condition: template
+        value_template: >-
+          {{ not trigger.to_state.state | is_number
+             or (trigger.from_state is not none
+                 and trigger.from_state.state | is_number
+                 and trigger.to_state.state | float >= trigger.from_state.state | float) }}
     sensor:
       - name: "Internet Speed Out"
         unique_id: "da1b796f-2e23-4ca3-88e6-d39fdde983bc"
+        availability: "{{ trigger.to_state.state | is_number }}"
+        # the defaults keep this safe when the reading is unavailable
         state: >-
           {% set to = trigger.to_state.state | float(0) %}
           {% set from = trigger.from_state.state | float(0) if trigger.from_state else to %}

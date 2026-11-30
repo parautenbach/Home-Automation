@@ -100,7 +100,7 @@ flowchart TD
 
     M3 --> D5{"test_mode"}
     D5 -->|"[off]"| A7(["Switch off the ACs<br/>Open the pedestrian gap"])
-    D5 -->|"[on]"| A8(["Clear the arming switch"])
+    D5 -->|"[on]"| A8(["Clear the run record"])
     A7 --> M4{" "}
     A8 --> M4
     M4 --> F2(((" "))):::final
@@ -117,13 +117,15 @@ Who writes what:
 
 | Helper | Written by | When |
 |---|---|---|
-| run record | `script.start_smoke_escalation` — **and nothing else** | every countdown start, from the arming switch |
+| run record | `script.start_smoke_escalation` — **and nothing else sets it** | every countdown start, from the arming switch |
+| run record | `escalate_smoke_alarm`, `cancel_smoke_escalation`, Cancel When Smoke Clears, Cancel When Panic Raised | off, when a rehearsal run ends |
+| run record | Clear Stale Smoke Escalation Run Record | off, 5 min after the timer goes idle, or on HA start |
 | arming switch | `script.test_smoke_escalation` | Run Test turns it on |
-| arming switch | `escalate_smoke_alarm`, `cancel_smoke_escalation`, Cancel When Smoke Clears, Cancel When Panic Raised | off, when a run ends |
 | arming switch | Disable Stale Test Mode | off, after 5 min on, or on HA start |
 
-Anything in the bottom three rows may fire at any moment, including mid-countdown. None
-of it can reach the run record, which is the point.
+The arming switch rows may fire at any moment, including mid-countdown, and neither can
+reach the run record — which is the point. The rows that clear the record only ever run
+once a countdown is over.
 
 ## Read this first
 
@@ -135,7 +137,7 @@ a manual run.
 
 **`input_boolean.smoke_escalation_run_is_test`** — the run record. What the countdown
 *currently in flight* already is. Stamped from the arming switch by
-`script.start_smoke_escalation` when a countdown begins, and written by nothing else,
+`script.start_smoke_escalation` when a countdown begins, and stamped by nothing else,
 ever. This is what the escalation reads.
 
 That split is why nothing can turn a drill into a real dispatch any more. It was added

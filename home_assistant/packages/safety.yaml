@@ -36,6 +36,19 @@ input_boolean:
     name: Smoke Escalation Run Is Test
     icon: mdi:test-tube-empty
 
+input_number:
+  # how many smoke detectors have been seen at once, so losing one is noticeable. only
+  # ever raised, never lowered automatically: a restart comes up empty until the shelly
+  # integration sets up, and that gap must not become the new expectation. lower it by
+  # hand when a detector is removed on purpose.
+  smoke_detectors_expected:
+    name: Smoke Detectors Expected
+    icon: mdi:counter
+    min: 0
+    max: 10
+    step: 1
+    mode: box
+
 shell_command:
   # https://community.home-assistant.io/t/shelly-plus-smoke-silence-alarm/747472
   mute_smoke_alarm: "curl -X POST -d '{\"id\": 1, \"method\": \"Smoke.Mute\", \"params\": {\"id\": 0}}' http://{{ host }}/rpc"
@@ -106,6 +119,18 @@ template:
                | selectattr('attributes.device_class', 'eq', 'smoke')
                | selectattr('state', 'in', ['unavailable', 'unknown'])
                | map(attribute='entity_id') | list }}
+
+  - binary_sensor:
+      # the comparison lives here so the automation that notifies and the trigger that
+      # fires it read the same thing. problem, not smoke: a smoke device class would be
+      # counted as a detector by the sensor above.
+      - name: "Smoke Detectors Missing"
+        unique_id: "1cf38da8-c8af-43be-982f-e0c1825ceaba"
+        device_class: problem
+        icon: mdi:smoke-detector-variant-off
+        state: >-
+          {% set seen = state_attr('sensor.smoke_detectors_in_alarm', 'detectors') or [] %}
+          {{ seen | count < states('input_number.smoke_detectors_expected') | int(0) }}
 
 script:
   # starts the countdown and puts up the prompt that calls it off. shared by the first
@@ -914,6 +939,73 @@ automation:
           # restart is still correct, and ios still has it on the lock screen.
           - conditions: "{{ not is_state('timer.smoke_escalation', 'active') }}"
             sequence: *clear_live_activity
+
+  # membership is derived from the device class, so a detector that stops reporting one
+  # disappears from the count and nothing escalates for it. that is invisible without a
+  # number to compare against, which is what this keeps.
+  - alias: "Track The Number Of Smoke Detectors"
+    id: "f824d5f2-68bd-4315-b89f-5a1eeb279192"
+    initial_state: true
+    # any change, attributes included: membership lives in an attribute.
+    trigger:
+      - platform: state
+        entity_id: sensor.smoke_detectors_in_alarm
+    variables:
+      # an unavailable count sensor has no attributes, so default the list before counting.
+      seen: "{{ (state_attr('sensor.smoke_detectors_in_alarm', 'detectors') or []) | count }}"
+      expected: "{{ states('input_number.smoke_detectors_expected') | int(0) }}"
+    condition:
+      - condition: template
+        value_template: "{{ seen > expected }}"
+    mode: single
+    action:
+      - service: input_number.set_value
+        target:
+          entity_id: input_number.smoke_detectors_expected
+        data:
+          value: "{{ seen }}"
+
+  # the failure this catches is silent: no alarm, no unavailable entity, just a shorter
+  # list. "Unavailable Devices" in devices.yaml covers a detector that goes offline – an
+  # offline one still carries the device class, so it still counts here.
+  - alias: "Notify When Smoke Detectors Go Missing"
+    id: "1af99638-a48a-4847-9717-08da1110224c"
+    initial_state: true
+    # 5 min, because the detectors are missing until the shelly integration sets up. the
+    # same gap "Resume Smoke Escalation After Restart" waits out. a restart re-arms the
+    # window rather than losing it: the sensor comes up unknown and transitions to on.
+    trigger:
+      - platform: state
+        entity_id: binary_sensor.smoke_detectors_missing
+        to: "on"
+        for:
+          minutes: 5
+      # the state trigger only fires on the transition, so without this the reminder
+      # would come once and then only again after a restart. 09:00, like the other
+      # daily reminders.
+      - platform: time
+        at: "09:00:00"
+    condition:
+      - condition: state
+        entity_id: binary_sensor.smoke_detectors_missing
+        state: "on"
+    mode: single
+    action:
+      - service: notify.mobile_app_ceres
+        data:
+          title: "⚠️ Safety"
+          message: >-
+            {%- set seen = state_attr('sensor.smoke_detectors_in_alarm', 'detectors') or [] -%}
+            Expected {{ states('input_number.smoke_detectors_expected') | int(0) }} smoke detectors,
+            found {{ seen | count }}. Nothing will escalate for a detector that is no longer
+            counted. The ones still counted are:
+            {%- for detector in seen %}
+              - {{ state_attr(detector, 'friendly_name') | replace(' Smoke Detector', '') }}
+            {%- endfor %}
+          data:
+            group: "home-safety"
+            tag: "smoke-detector-count"
+            url: homeassistant://navigate/lovelace-main/security
 
   - alias: "Enable Smoke Detector Testing Reminders"
     id: "6e3c5bfb-6830-4aa4-b70c-bd53db3b51a6"

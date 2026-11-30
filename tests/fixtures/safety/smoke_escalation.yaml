@@ -1,6 +1,6 @@
 # Contract for the smoke escalation automations: every entity they read, in the
-# state they read it in before anything happens. Checked against production by
-# the drift checker, never regenerated from it.
+# state they read it in before anything happens. Maintained by hand, and nothing
+# checks it against the package – an entity renamed there has to be renamed here.
 
 sensor.smoke_detectors_in_alarm:
   state: "0"
@@ -32,4 +32,12 @@ button.home_user_panic:
   state: unknown
 
 binary_sensor.nighttime:
+  state: "off"
+
+# how many detectors have been seen at once, and the problem sensor comparing the
+# current membership against it
+input_number.smoke_detectors_expected:
+  state: "3"
+
+binary_sensor.smoke_detectors_missing:
   state: "off"

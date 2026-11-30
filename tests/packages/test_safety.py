@@ -18,7 +18,9 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
 from homeassistant.core import CoreState
 from pytest_homeassistant.common import async_mock_service
 
-from harness import called_entities, start_running
+from homeassistant.setup import async_setup_component
+
+from harness import called_entities, domain_config, start_running
 
 # Automations under test, by the id in safety.yaml.
 START_SMOKE_ESCALATION = "b91bdf98-8f34-468a-b588-b4b268ce5cd1"
@@ -33,6 +35,13 @@ CANCEL_FROM_ALERT_ACTION = "7a2d263a-2159-4f94-bee9-7285a61a9f67"
 CANCEL_WHEN_PANIC_RAISED = "971e2838-1956-4ac1-8295-679457cc1935"
 SHOW_LIVE_ACTIVITY = "185ad503-4de8-425b-823b-9eb7ebb28947"
 RESUME_AFTER_RESTART = "09112fc8-58d0-45fb-b23c-9579c3eaa7cc"
+TRACK_DETECTOR_COUNT = "f824d5f2-68bd-4315-b89f-5a1eeb279192"
+NOTIFY_DETECTORS_MISSING = "1af99638-a48a-4847-9717-08da1110224c"
+
+# How many detectors have been seen at once, and the problem sensor that compares the
+# current membership against it.
+EXPECTED_COUNT = "input_number.smoke_detectors_expected"
+DETECTORS_MISSING = "binary_sensor.smoke_detectors_missing"
 
 # The arming switch a human flips, and the record of what the run in flight is.
 TEST_MODE = "input_boolean.smoke_escalation_test_mode"
@@ -1331,3 +1340,212 @@ async def test_a_real_escalation_cancels_the_countdown_it_came_from(
     await run_escalation(hass, settle, test_mode=False)
 
     assert called_entities(outward["countdown_cancels"]) == ["timer.smoke_escalation"]
+
+
+# ---------------------------------------------------------------------------
+# Detector membership — losing one is otherwise silent
+# ---------------------------------------------------------------------------
+
+
+def set_detectors(hass, *entity_ids):
+    """Rewrite the count sensor's membership, which is what the two automations read.
+
+    Deliberately not set_count: that one leaves `detectors` off the attributes
+    entirely, which is the state these two are meant to notice.
+    """
+    hass.states.async_set(
+        "sensor.smoke_detectors_in_alarm",
+        "0",
+        {
+            "detectors": list(entity_ids),
+            "in_alarm": [],
+            "unavailable": [],
+            "unavailable_count": 0,
+        },
+    )
+
+
+@pytest.fixture
+async def expected_count_writes(hass, load_states, setup_automation):
+    """"Track The Number Of Smoke Detectors" with the helper mocked."""
+    await load_states("safety/smoke_escalation")
+    await setup_automation("safety", TRACK_DETECTOR_COUNT)
+    return async_mock_service(hass, "input_number", "set_value")
+
+
+async def test_a_fourth_detector_raises_the_expected_count(hass, expected_count_writes):
+    """Membership comes from the device class, so a detector joins by existing. The
+    expectation has to follow it, or adding one would arm the alert forever."""
+    set_detectors(
+        hass,
+        "binary_sensor.kitchen_smoke",
+        "binary_sensor.braai_room_smoke",
+        "binary_sensor.garage_smoke",
+        "binary_sensor.loft_smoke",
+    )
+    await hass.async_block_till_done()
+
+    assert len(expected_count_writes) == 1
+    assert expected_count_writes[0].data["value"] == 4
+
+
+async def test_a_detector_dropping_out_does_not_lower_the_expected_count(
+    hass, expected_count_writes
+):
+    """The whole point of the number: if a loss could rewrite it, the loss would
+    become the new normal and nothing would ever be reported."""
+    set_detectors(
+        hass, "binary_sensor.kitchen_smoke", "binary_sensor.braai_room_smoke"
+    )
+    await hass.async_block_till_done()
+
+    assert not expected_count_writes
+
+
+async def test_an_empty_membership_does_not_lower_the_expected_count(
+    hass, expected_count_writes
+):
+    """What a restart looks like before the Shelly integration has set up. Taking
+    that for the truth would clear the expectation on every restart."""
+    set_detectors(hass)
+    await hass.async_block_till_done()
+
+    assert not expected_count_writes
+
+
+@pytest.fixture
+async def missing_detector_alerts(hass, load_states, setup_automation):
+    """"Notify When Smoke Detectors Go Missing" with the notifier mocked."""
+    await load_states("safety/smoke_escalation")
+    await setup_automation("safety", NOTIFY_DETECTORS_MISSING)
+    yield async_mock_service(hass, "notify", "mobile_app_ceres")
+
+    # release the 5 min `for:` tracker and tomorrow's 09:00 timer, either of which
+    # fails teardown if it is still pending
+    hass.states.async_set(DETECTORS_MISSING, "off")
+    await hass.async_block_till_done()
+    await hass.services.async_call(
+        "automation",
+        "turn_off",
+        {"entity_id": "automation.notify_when_smoke_detectors_go_missing"},
+        blocking=True,
+    )
+
+
+async def test_a_missing_detector_is_reported(hass, missing_detector_alerts, settle):
+    """No alarm, no unavailable entity, just a shorter list: without this the
+    escalation quietly covers one room fewer."""
+    hass.states.async_set(DETECTORS_MISSING, "on")
+    await settle(timedelta(minutes=6))
+
+    assert len(missing_detector_alerts) == 1
+
+
+async def test_the_startup_gap_is_not_reported(hass, missing_detector_alerts, settle):
+    """The detectors are missing until the Shelly integration sets up, which is the
+    same gap "Resume Smoke Escalation After Restart" waits out. Reporting it would
+    cry wolf on every restart."""
+    hass.states.async_set(DETECTORS_MISSING, "on")
+    await settle(timedelta(minutes=2))
+    hass.states.async_set(DETECTORS_MISSING, "off")
+
+    await settle(timedelta(minutes=6))
+
+    assert not missing_detector_alerts
+
+
+@pytest.fixture
+async def problem_sensor(hass, load_states):
+    """The real binary sensor, so the comparison itself is under test.
+
+    Only the binary_sensor half of the package's template config, not setup_domain:
+    the count sensor beside it templates over `states.binary_sensor`, and a
+    domain-wide listener leaves a rate-limit timer behind that fails teardown. The
+    count sensor is stubbed instead, which is what this sensor reads anyway.
+    """
+    await load_states("safety/smoke_escalation", exclude=[DETECTORS_MISSING])
+    config = [
+        block for block in domain_config("safety", "template") if "binary_sensor" in block
+    ]
+    assert await async_setup_component(hass, "template", {"template": config})
+    await hass.async_block_till_done()
+
+
+async def test_the_problem_sensor_is_off_while_every_detector_is_counted(
+    hass, problem_sensor
+):
+    """Three seen against three expected, which is the fixture's resting state."""
+    assert hass.states.get(DETECTORS_MISSING).state == "off"
+
+
+async def test_the_problem_sensor_turns_on_when_a_detector_is_no_longer_counted(
+    hass, problem_sensor
+):
+    """A detector that stops reporting its device class drops out of the membership
+    without going unavailable, so this is the only thing that notices."""
+    set_detectors(
+        hass, "binary_sensor.kitchen_smoke", "binary_sensor.braai_room_smoke"
+    )
+    await hass.async_block_till_done()
+
+    assert hass.states.get(DETECTORS_MISSING).state == "on"
+
+
+async def test_the_problem_sensor_survives_the_count_sensor_going_unavailable(
+    hass, problem_sensor
+):
+    """An unavailable count sensor has no attributes at all, and a template error
+    there would leave the sensor unknown rather than reporting a loss."""
+    hass.states.async_set("sensor.smoke_detectors_in_alarm", "unavailable", {})
+    await hass.async_block_till_done()
+
+    assert hass.states.get(DETECTORS_MISSING).state == "on"
+
+
+@pytest.fixture
+async def daily_detector_report(hass, load_states, setup_automation):
+    """"Notify When Smoke Detectors Go Missing" with only its 09:00 trigger live.
+
+    The sensor is put in its state before the automation is set up, so the state
+    trigger's transition is already past and nothing a test sees can come from it.
+    """
+
+    async def _arm(missing):
+        await load_states("safety/smoke_escalation")
+        hass.states.async_set(DETECTORS_MISSING, "on" if missing else "off")
+        await setup_automation("safety", NOTIFY_DETECTORS_MISSING)
+        return async_mock_service(hass, "notify", "mobile_app_ceres")
+
+    yield _arm
+
+    # a daily trigger always has tomorrow's timer pending, which fails teardown
+    await hass.services.async_call(
+        "automation",
+        "turn_off",
+        {"entity_id": "automation.notify_when_smoke_detectors_go_missing"},
+        blocking=True,
+    )
+
+
+async def test_the_report_repeats_while_a_detector_stays_missing(
+    daily_detector_report, settle
+):
+    """The state trigger only fires on the transition, so one notification missed
+    would otherwise be the last one until a restart."""
+    alerts = await daily_detector_report(missing=True)
+
+    await settle(timedelta(days=1))
+
+    assert len(alerts) == 1
+
+
+async def test_the_daily_report_stops_once_the_detectors_are_back(
+    daily_detector_report, settle
+):
+    """A fixed time comes round whatever the state, so the condition is the only
+    thing keeping this from reporting a loss that has been dealt with."""
+    alerts = await daily_detector_report(missing=False)
+
+    await settle(timedelta(days=1))
+
+    assert not alerts

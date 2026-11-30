@@ -510,7 +510,7 @@ template:
 
 shell_command:
   noop: ":"
-  shudown_remote_host: "/root/scripts/shutdown_remote_host.sh {{ host }}"
+  shutdown_remote_host: "/root/scripts/shutdown_remote_host.sh {{ host }}"
   # https://www.debian.org/releases/stretch/amd64/ch08s01.html.en
   # https://www.computernetworkingnotes.com/linux-tutorials/shutdown-reboot-suspend-and-hibernate-a-linux-system.html
   shutdown_server: "sudo /usr/sbin/shutdown -h now"
@@ -535,7 +535,7 @@ script:
     sequence:
       - condition: template
         value_template: "{{ is_state('binary_sensor.' ~ host, 'on') }}"
-      - action: shell_command.shudown_remote_host
+      - action: shell_command.shutdown_remote_host
         data:
           host: "{{ host }}"
       - delay:

@@ -39,13 +39,13 @@ automation:
   - alias: "High Fire Risk Notification"
     id: "657e1700-f69f-416e-9b62-269d702e8a38"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.winelands_fdi
         above: 45
     mode: single
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🔥 Environment"
           message: >-

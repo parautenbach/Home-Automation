@@ -9,7 +9,7 @@ script:
     # list as on 2025-08-01 is 12
     max: 20
     sequence:
-      - service: homeassistant.update_entity
+      - action: homeassistant.update_entity
         target:
           entity_id: "{{ entity_id }}"
 
@@ -19,8 +19,8 @@ automation:
   - alias: "Update Polled Sensors"
     id: "9faa1fce-c700-4ec2-87e4-d46c467c91f7"
     initial_state: true
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         # minimum resolution
         seconds: '/15'
       # start event?
@@ -28,7 +28,7 @@ automation:
       entities: >-
         {{ states | selectattr('attributes.scan_interval', 'defined') | map(attribute='entity_id') | list }}
       total_seconds: "{{ now().timestamp() | int(0) }}"
-    action:
+    actions:
       repeat:
         for_each: "{{ entities }}"
         sequence:
@@ -37,7 +37,7 @@ automation:
             # todo: should we add some jitter?
             # https://community.home-assistant.io/t/allow-sequence-of-repeat-to-be-run-in-parallel-mode/433654
             # non-blocking call: fire these off in parallel (script also allows parallel execution)
-            - service: script.turn_on
+            - action: script.turn_on
               target:
                 entity_id: script.update_entity
               data:

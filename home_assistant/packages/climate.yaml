@@ -217,14 +217,14 @@ automation:
   - alias: "Update Bedroom Temperature 24 Hours Ago"
     id: "3a6fa2e6-355b-405b-b53a-5d52d8e3aa84"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.bedroom_ht_temperature
         # trigger on any state change, but not attribute changes
         to: null
-      - platform: time_pattern
+      - trigger: time_pattern
         minutes: "/30"
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
     # a state change arriving while the sql query is still running would log an
     # "Already running" warning. Dropping that run is the intended behaviour: room
@@ -233,7 +233,7 @@ automation:
     # just re-run the same query for the same answer.
     mode: single
     max_exceeded: silent
-    action:
-      - service: homeassistant.update_entity
+    actions:
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.bedroom_temperature_24_hours_ago

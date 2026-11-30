@@ -184,16 +184,16 @@ timer:
 automation:
   - alias: "Start Loadshedding Timer"
     id: "ed1036a6-3399-4e6b-a4ca-889e75da896f"
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: sensor.loadshedding_start_time
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: timer.loadshedding_duration
         state: "idle"
-    action:
-      - service: timer.start
+    actions:
+      - action: timer.start
         data:
           entity_id: timer.loadshedding_duration
           duration: >-
@@ -203,8 +203,8 @@ automation:
 
   - alias: "Loadshedding Forecast Notification"
     id: "89d2c61c-24b6-463a-8b2a-bfe07581e60e"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.loadshedding_forecast
         # this is a stopgap; don't know why sensor.loadshedding_forecast goes unavailable
         not_to:
@@ -214,11 +214,11 @@ automation:
     # we truncate the forecast due to the length limit in home assistant, which then sometimes look like
     # nothing has changed, because the change is actually within the truncated part
     # we check here that the notification's text is actually different from the previous value
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ trigger.from_state.state != trigger.to_state.state }}"
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "⚡️ Loadshedding"
           message: "{{ states('sensor.loadshedding_forecast') }}"
@@ -230,8 +230,8 @@ automation:
   - alias: "Upcoming Loadshedding Notification"
     id: "a7c1b125-56a1-48d3-bf54-4d5430c81508"
     initial_state: true
-    trigger:
-      - platform: template
+    triggers:
+      - trigger: template
         id: "60"
         value_template: >-
           {% set offset = 60 %}
@@ -247,12 +247,12 @@ automation:
       #     {% set n = now().strftime('%Y-%d-%m %H:%M') %}
       #     {{ n == t }}
     mode: single
-    condition:
+    conditions:
       - condition: time
         after: "05:00:00"
         before: "23:00:00"
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "⚡️ Loadshedding"
           message: >-
@@ -269,12 +269,12 @@ automation:
 
   - alias: "Clear Upcoming Loadshedding Notification"
     id: "a10bf510-d521-4b38-a771-c09b4325d4ff"
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: sensor.loadshedding_start_time
     mode: single
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           message: "clear_notification"
           data:

@@ -250,20 +250,20 @@ automation:
     id: "0cb4d6ba-5a63-45f7-8adc-efb98724a44e"
     # replaced by scraper
     initial_state: false
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "05:00:00"
-    action:
-      - service: shell_command.download_latest_dam_levels
+    actions:
+      - action: shell_command.download_latest_dam_levels
 
   - alias: "Send Dam Level Update"
     id: "40f9506b-f35b-43ca-903b-7c7b3f006510"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.dam_levels_last_update
         not_to: ["unavailable", "unknown"]
         for: "00:01:00"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {{ [
@@ -271,8 +271,8 @@ automation:
             'sensor.cape_town_major_dams_total_level_last_week',
             'sensor.cape_town_major_dams_total_level_last_year'
           ] | map('states') | select('in', ['unknown', 'unavailable']) | list | count == 0 }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "💧 Dam Levels"
           message: >-
@@ -297,7 +297,7 @@ automation:
           data:
             url: homeassistant://navigate/lovelace-main/environment
             group: "environment"
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: input_datetime.dam_levels_last_update
         data:

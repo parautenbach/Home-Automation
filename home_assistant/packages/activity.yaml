@@ -42,21 +42,21 @@ automation:
   - alias: "Set Pieter's Driving State"
     id: "2cc8c07c-384d-4fce-ab9e-11e2c7a25b60"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.ceres_activity
-    action:
-      - service: "input_boolean.turn_{{ 'on' if 'Automotive' in state_attr('sensor.ceres_activity', 'Types') else 'off' }}"
+    actions:
+      - action: "input_boolean.turn_{{ 'on' if 'Automotive' in state_attr('sensor.ceres_activity', 'Types') else 'off' }}"
         entity_id: input_boolean.pieter_driving
 
   - alias: "Notify If Driving State Changed"
     id: "e614d071-e6b5-4b20-bc33-5c946e6a1400"
     initial_state: false
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.pieter_driving
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🚘 Test"
           message: "Pieter is{{ ' not' if is_state('binary_sensor.pieter_driving', 'off') }} driving."

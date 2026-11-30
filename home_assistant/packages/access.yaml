@@ -73,18 +73,18 @@ template:
           - condition: state
             entity_id: binary_sensor.main_gate_gate_status
             state: "off"
-          - service: switch.turn_on
+          - action: switch.turn_on
             data:
               entity_id: switch.main_gate_remote
         close_cover:
           - condition: state
             entity_id: binary_sensor.main_gate_gate_status
             state: "on"
-          - service: switch.turn_on
+          - action: switch.turn_on
             data:
               entity_id: switch.main_gate_remote
         stop_cover:
-          service: switch.turn_on
+          action: switch.turn_on
           data:
             entity_id: switch.main_gate_remote
         # true (on) means open
@@ -102,18 +102,18 @@ template:
           - condition: state
             entity_id: binary_sensor.garage_doors_lhs_status
             state: "off"
-          - service: switch.turn_on
+          - action: switch.turn_on
             data:
               entity_id: switch.garage_doors_lhs_remote
         close_cover:
           - condition: state
             entity_id: binary_sensor.garage_doors_lhs_status
             state: "on"
-          - service: switch.turn_on
+          - action: switch.turn_on
             data:
               entity_id: switch.garage_doors_lhs_remote
         stop_cover:
-          service: switch.turn_on
+          action: switch.turn_on
           data:
             entity_id: switch.garage_doors_lhs_remote
         # true (on) means open
@@ -131,18 +131,18 @@ template:
           - condition: state
             entity_id: binary_sensor.garage_doors_rhs_status
             state: "off"
-          - service: switch.turn_on
+          - action: switch.turn_on
             data:
               entity_id: switch.garage_doors_rhs_remote
         close_cover:
           - condition: state
             entity_id: binary_sensor.garage_doors_rhs_status
             state: "on"
-          - service: switch.turn_on
+          - action: switch.turn_on
             data:
               entity_id: switch.garage_doors_rhs_remote
         stop_cover:
-          service: switch.turn_on
+          action: switch.turn_on
           data:
             entity_id: switch.garage_doors_rhs_remote
         # true (on) means open
@@ -247,10 +247,10 @@ script:
       - condition: state
         entity_id: cover.main_gate
         state: "closed"
-      - service: switch.turn_on
+      - action: switch.turn_on
         entity_id: switch.main_gate_remote
       - delay: "00:00:05"
-      - service: switch.turn_on
+      - action: switch.turn_on
         entity_id: switch.main_gate_remote
 
   close_garage_door_and_main_gate:
@@ -261,28 +261,28 @@ script:
         example: "cover.garage_door"
     mode: single
     sequence:
-      - service: cover.close_cover
+      - action: cover.close_cover
         data:
           entity_id: "{{ garage_door }}"
-      - service: cover.close_cover
+      - action: cover.close_cover
         entity_id: cover.main_gate
 
 automation:
   - alias: "Notify If Doorbell Rang"
     id: "46054fb3-4e60-40ad-9e0f-e22b8137b23c"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.doorbell_rang
         to: "on"
     mode: queued
-    action:
+    actions:
       # taking a snapshot here, while there's also an automation for taking snapshots in general
       # when motion is detected could be problematic (too many calls in quick succession). let's
       # see how this goes without taking a snapshot here. otherwise, we'll let that automation
       # do its thing and check the mtime to see if it's sufficiently recent for us in the
       # notification, and if not, we'll take a new one and use that.
-      - service: shell_command.get_doorbell_snapshot_mtime
+      - action: shell_command.get_doorbell_snapshot_mtime
         response_variable: result_current
       - variables:
           mtime_current: "{{ result_current.stdout | int(0) }}"
@@ -294,7 +294,7 @@ automation:
         then:
           # workaround: ideally a blocking call, but continue_on_error only catches ha errors, so
           # the camera's 400 would stop this automation and the ring notification with it.
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.take_snapshot
             data:
@@ -305,7 +305,7 @@ automation:
           - wait_template: "{{ is_state('script.take_snapshot', 'off') }}"
             timeout:
               seconds: 3
-      - service: shell_command.get_doorbell_snapshot_mtime
+      - action: shell_command.get_doorbell_snapshot_mtime
         response_variable: result_new
       - variables:
           mtime_new: "{{ result_new.stdout | int(0) }}"
@@ -314,7 +314,7 @@ automation:
           - condition: template
             value_template: "{{ snapshot_valid }}"
         then:
-          - service: notify.family
+          - action: notify.family
             data:
               title: "🔔 Security"
               message: "The doorbell rang."
@@ -346,7 +346,7 @@ automation:
                     title: "Close"
                     icon: "sfsymbols:pedestrian.gate.closed"
         else:
-          - service: notify.family
+          - action: notify.family
             data:
               title: "🔔 Security"
               message: "The doorbell rang. (No image available.)"
@@ -376,30 +376,30 @@ automation:
 
   - alias: "Handle Doorbell Alert Action"
     id: "c39b4bb0-9a1d-475c-ac7d-ee93fbee8e69"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: PARTLY_OPEN_AND_CLOSE_GATE
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: PARTLY_OPEN_GATE
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: FULLY_OPEN_GATE
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: CLOSE_GATE
-    action:
+    actions:
       - choose:
           - conditions:
               - condition: template
                 value_template: "{{ is_state('cover.main_gate', 'closed') and trigger.event.data.action == 'FULLY_OPEN_GATE' }}"
             sequence:
-              - service: cover.open_cover
+              - action: cover.open_cover
                 data:
                   entity_id: cover.main_gate
           - conditions:
@@ -407,7 +407,7 @@ automation:
                 value_template: "{{ is_state('cover.main_gate', 'closed') and trigger.event.data.action == 'PARTLY_OPEN_GATE' }}"
             sequence:
               # non-blocking call
-              - service: script.turn_on
+              - action: script.turn_on
                 target:
                   entity_id: script.open_pedestrian_gap
           - conditions:
@@ -415,20 +415,20 @@ automation:
                 value_template: "{{ is_state('cover.main_gate', 'closed') and trigger.event.data.action == 'PARTLY_OPEN_AND_CLOSE_GATE' }}"
             sequence:
               # non-blocking call
-              - service: script.turn_on
+              - action: script.turn_on
                 target:
                   entity_id: script.open_pedestrian_gap
               - delay:
                   seconds: 15
               - condition: "{{ is_state('cover.main_gate', 'open') }}"
-              - service: cover.close_cover
+              - action: cover.close_cover
                 data:
                   entity_id: cover.main_gate
           - conditions:
               - condition: template
                 value_template: "{{ is_state('cover.main_gate', 'open') and trigger.event.data.action == 'CLOSE_GATE' }}"
             sequence:
-              - service: cover.close_cover
+              - action: cover.close_cover
                 data:
                   entity_id: cover.main_gate
         # default: intentionally omitted. for safety, do nothing.
@@ -436,15 +436,15 @@ automation:
   - alias: "Start Cover Timer When Opened"
     id: "e2ec6802-6131-4264-8226-5df65c900699"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - cover.main_gate
           - cover.garage_doors_lhs
           - cover.garage_doors_rhs
         to: "open"
     mode: queued
-    action:
+    actions:
       # coming out of unavailable is the sensor reappearing, not the cover opening: after a
       # dropped connection this would otherwise restart the timer and reset the opened time,
       # making a cover that has been open for an hour look like it just opened.
@@ -461,12 +461,12 @@ automation:
           {{ (trigger.from_state is not none and trigger.from_state.state == 'closed')
              or is_state('timer.' ~ trigger.entity_id | replace('cover.', '') ~ '_timer', 'idle') }}
       # set before the timer starts, since the live activity reads it on the timer's start
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: "input_datetime.{{ trigger.entity_id | replace('cover.', '') }}_opened"
         data:
           datetime: "{{ now() }}"
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: "timer.{{ trigger.entity_id | replace('cover.', '') }}_timer"
         data:
@@ -475,11 +475,11 @@ automation:
   - alias: "Update Timers For Covers On Startup"
     id: "29fc90a8-8fd1-4aad-a803-81db261509f2"
     initial_state: true
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
     mode: single
-    action:
+    actions:
       - repeat:
           for_each: "{{ expand('group.covers_with_timers') | map(attribute='entity_id') | list }}"
           sequence:
@@ -495,7 +495,7 @@ automation:
                 - condition: template
                   value_template: "{{ is_state(repeat.item, 'open') }}"
               then:
-                - service: notify.mobile_app_ceres
+                - action: notify.mobile_app_ceres
                   data:
                     title: "⚠️ Security"
                     message: >-
@@ -561,28 +561,28 @@ automation:
                     - condition: template
                       value_template: "{{ is_state(repeat.item, 'closed') }}"
                   then:
-                    - service: timer.cancel
+                    - action: timer.cancel
                       target:
                         entity_id: "timer.{{ repeat.item | replace('cover.', '') }}_timer"
 
   - alias: "Cover Left Open Alert"
     id: "26bf6fd5-1caf-4c21-ac29-8cd7985b2de7"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.main_gate_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.garage_doors_lhs_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.garage_doors_rhs_timer
     mode: queued
-    condition:
+    conditions:
       - condition: or
         conditions:
           - condition: state
@@ -594,12 +594,12 @@ automation:
           - condition: state
             entity_id: cover.garage_doors_rhs
             state: "open"
-    action:
+    actions:
       # this re-arms its own timer below, so it re-nags every timer period on a fixed tag,
       # and ios can neither replace nor group critical notifications: without clearing
       # first, each period stacks another alert that a single clear can't remove
       # https://companion.home-assistant.io/docs/notifications/notifications-basic
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -612,7 +612,7 @@ automation:
         value_template: >-
           {{ is_state(trigger.event.data.entity_id | replace('_timer', '') | replace('timer', 'cover'), 'open') }}
       # https://companion.home-assistant.io/docs/notifications/critical-notifications/
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Security"
           # timer.garage_doors_lhs_timer -> Pieter's garage door
@@ -672,43 +672,43 @@ automation:
                   {% set minutes_open = (as_timestamp(utcnow()) - as_timestamp(states(last_opened_entity))) / 60 %}
                   {% set repeats = [((minutes_open - 5) // 5) | int, 3] | min %}
                   {{ (0.3 + 0.7 * repeats / 3) | round(2) }}
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: "{{ trigger.event.data.entity_id }}"
 
   - alias: "Close Cover From Alert Action"
     id: "4a65ac41-3dae-43dd-ae75-486adfc747b7"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: CLOSE_COVER
-    condition:
+    conditions:
       # check this for that case where the notification gets sent just as the gate closes
       - condition: template
         value_template: "{{ is_state(trigger.event.data.action_data.cover_id, 'open') }}"
-    action:
-      - service: cover.close_cover
+    actions:
+      - action: cover.close_cover
         data:
           entity_id: "{{ trigger.event.data.action_data.cover_id }}"
 
   - alias: "Extend Cover Timeout From Alert Action"
     id: "1d1b940e-c70d-47e2-bb39-1e984e5514f1"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: EXTEND_COVER_TIMEOUT_05_MIN
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: EXTEND_COVER_TIMEOUT_10_MIN
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: EXTEND_COVER_TIMEOUT_30_MIN
-    action:
-      - service: timer.start
+    actions:
+      - action: timer.start
         target:
           # {
           #   'id': '0',
@@ -729,29 +729,29 @@ automation:
 
   - alias: "Disable Cover Timeout From Alert Action"
     id: "a8f612ad-fade-45cb-b774-d65feb8831ae"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: DISABLE_COVER_TIMEOUT
-    action:
-      - service: timer.cancel
+    actions:
+      - action: timer.cancel
         target:
           entity_id: "{{ trigger.event.data.action_data.timer_id }}"
 
   - alias: "Stop Cover Timer When Closed"
     id: "7ccfaf0f-ab16-4a3b-9b43-e884138971b2"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - cover.main_gate
           - cover.garage_doors_lhs
           - cover.garage_doors_rhs
         to: "closed"
     mode: queued
-    action:
-      - service: timer.cancel
+    actions:
+      - action: timer.cancel
         target:
           entity_id: "{{ trigger.entity_id | replace('cover', 'timer') }}_timer"
 
@@ -762,15 +762,15 @@ automation:
   - alias: "Show Cover Timer Live Activity"
     id: "27966c7c-9df8-48c7-8dfd-4f44c652783a"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         id: "timer"
         event_type:
           - timer.started
           - timer.restarted
           - timer.cancelled
       # a cover closed while its timer is idle (between finishing and re-arming) fires no cancel
-      - platform: state
+      - trigger: state
         id: "closed"
         entity_id:
           - cover.main_gate
@@ -784,16 +784,16 @@ automation:
       cover_id: "{{ timer_id | replace('timer.', 'cover.') | replace('_timer', '') }}"
       # tags can't contain dots
       tag: "live_{{ timer_id | replace('timer.', '') }}"
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ cover_id in state_attr('group.covers_with_timers', 'entity_id') }}"
-    action:
+    actions:
       - choose:
           - conditions:
               - condition: template
                 value_template: "{{ trigger.id == 'timer' and trigger.event.event_type != 'timer.cancelled' and is_state(cover_id, 'open') }}"
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   # the title can't change once started
                   title: >-
@@ -821,7 +821,7 @@ automation:
                     silent: true
                     url: /lovelace-main/security
         default:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               message: "clear_notification"
               data:
@@ -830,8 +830,8 @@ automation:
   - alias: "Notify If Cover Was Left Open"
     id: "db54683c-0216-4985-9136-de81baee3e00"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id:
         - cover.main_gate
         - cover.garage_doors_lhs
@@ -840,7 +840,7 @@ automation:
       # prevent false positive due to flaky connectivity or after loadshedding and sensors being unavailable
       not_from: "unavailable"
     mode: queued
-    condition:
+    conditions:
       condition: template
       value_template: >-
         {% set timer_entity = trigger.entity_id | replace('cover', 'timer') ~ "_timer" %}
@@ -851,8 +851,8 @@ automation:
         {% set last_opened = as_timestamp(states(last_opened_entity)) %}
         {% set utc_now_ts = as_timestamp(utcnow()) %}
         {{ (utc_now_ts - last_opened) | int >= threshold }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -861,7 +861,7 @@ automation:
       # could be a race condition in HA, the companion app, ios or firebase – who knows...
       - delay:
           seconds: 1
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Security"
           # cover.garage_doors_rhs -> Pieter's garage door
@@ -887,8 +887,8 @@ automation:
   - alias: "Alert If Garages Opened Or Closed When Not Supposed To"
     id: "ad4db54e-fbb3-4377-9711-4731d58da0f5"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id:
         - cover.garage_doors_lhs
         - cover.garage_doors_rhs
@@ -898,11 +898,11 @@ automation:
       to:
         - "open"
         - "closed"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.anybody_home
         state: "off"
-    action:
+    actions:
       - variables:
           message: >-
             {% set name = None %}
@@ -914,10 +914,10 @@ automation:
             {% set action = 'opened' if (trigger.to_state.state == 'open') else 'closed' %}
             {{ name }} has been {{ action }}.
       # https://companion.home-assistant.io/docs/notifications/notification-commands#request-location-updates
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "request_location_update"
-      - service: notify.mobile_app_rouve
+      - action: notify.mobile_app_rouve
         data:
           message: "request_location_update"
       - delay:
@@ -931,7 +931,7 @@ automation:
               - condition: template
                 value_template: "{{ trigger.to_state.state == 'open' }}"
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ Security"
                   message: "{{ message }}"
@@ -948,7 +948,7 @@ automation:
                       timer_id: "{{ trigger.entity_id }}"
                     # todo: make critical?
         default:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⚠️ Security"
               message: "{{ message }}"
@@ -959,13 +959,13 @@ automation:
   - alias: "Alert If Gate Opened Or Closed When Not Supposed To"
     id: "62a52103-4d0d-429e-a59a-fc674d72f3ee"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id:
         - cover.main_gate
       # prevent false positive due to flaky connectivity or after loadshedding and sensors being unavailable
       not_from: "unavailable"
-    condition:
+    conditions:
       condition: and
       conditions:
         - condition: state
@@ -979,19 +979,19 @@ automation:
         - condition: state
           entity_id: binary_sensor.housekeeper_mobile_phone
           state: "off"
-    action:
+    actions:
       - variables:
           message: >-
             {% set action = 'opened' if (trigger.to_state.state == 'open') else 'closed' %}
             The main gate has been {{ action }}.
       # https://companion.home-assistant.io/docs/notifications/notification-commands#request-location-updates
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "request_location_update"
-      - service: notify.mobile_app_rouve
+      - action: notify.mobile_app_rouve
         data:
           message: "request_location_update"
-      - service: homeassistant.update_entity
+      - action: homeassistant.update_entity
         target:
           entity_id: binary_sensor.tenant_mobile_phone
       - delay:
@@ -1013,7 +1013,7 @@ automation:
               - condition: template
                 value_template: "{{ trigger.to_state.state == 'open' }}"
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ Security"
                   message: "{{ message }}"
@@ -1031,7 +1031,7 @@ automation:
                       timer_id: "{{ trigger.entity_id }}"
                     # todo: make critical?
         default:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⚠️ Security"
               message: "{{ message }}"
@@ -1041,8 +1041,8 @@ automation:
 
   - alias: "Alert When Cabinet Opened"
     id: "f9a95e6c-e0bf-45a4-bf5c-3b774ff3fd47"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.cabinet_door
         # https://www.home-assistant.io/integrations/binary_sensor/
         # not open/close unless it's a cover
@@ -1050,7 +1050,7 @@ automation:
         # not going to use this, since it seems the sensor just goes unavailable,
         # but will come back online when the state changes – annoyingly so (just stay online)
         # not_from: "unavailable"
-    action:
+    actions:
       - choose:
           - conditions:
               - condition: time
@@ -1061,7 +1061,7 @@ automation:
               #   entity_id: binary_sensor.pieter_present
               #   state: "off"
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ Security"
                   message: >-
@@ -1075,7 +1075,7 @@ automation:
                         critical: 1
                         volume: 0.3
         default:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⚠️ Security"
               message: >-

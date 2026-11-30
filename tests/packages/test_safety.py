@@ -31,8 +31,6 @@ ESCALATE_ON_SECOND_DETECTOR = "d2ac5554-a947-4f45-b1b5-d4e996d97122"
 ESCALATE_FROM_ALERT_ACTION = "6e9cf386-4a30-4fb2-983b-fbe308d6327e"
 CANCEL_FROM_ALERT_ACTION = "7a2d263a-2159-4f94-bee9-7285a61a9f67"
 CANCEL_WHEN_PANIC_RAISED = "971e2838-1956-4ac1-8295-679457cc1935"
-LIVE_ACTIVITY = "185ad503-4de8-425b-823b-9eb7ebb28947"
-RESUME_AFTER_RESTART = "09112fc8-58d0-45fb-b23c-9579c3eaa7cc"
 SHOW_LIVE_ACTIVITY = "185ad503-4de8-425b-823b-9eb7ebb28947"
 RESUME_AFTER_RESTART = "09112fc8-58d0-45fb-b23c-9579c3eaa7cc"
 
@@ -1211,7 +1209,7 @@ async def test_a_stale_live_activity_is_cleared_on_startup(
     lock screen with nothing behind it."""
     await load_states("safety/smoke_escalation")
     hass.set_state(CoreState.starting)
-    await setup_automation("safety", LIVE_ACTIVITY)
+    await setup_automation("safety", SHOW_LIVE_ACTIVITY)
     notifications = async_mock_service(hass, "notify", "mobile_app_ceres")
 
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)
@@ -1229,7 +1227,7 @@ async def test_a_live_activity_for_a_surviving_countdown_is_left_alone(
     await load_states("safety/smoke_escalation")
     hass.states.async_set("timer.smoke_escalation", "active")
     hass.set_state(CoreState.starting)
-    await setup_automation("safety", LIVE_ACTIVITY)
+    await setup_automation("safety", SHOW_LIVE_ACTIVITY)
     notifications = async_mock_service(hass, "notify", "mobile_app_ceres")
 
     hass.bus.async_fire(EVENT_HOMEASSISTANT_STARTED)

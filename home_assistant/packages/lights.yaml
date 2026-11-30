@@ -154,9 +154,9 @@ template:
         unique_id: "ce38698b-3290-4adf-8483-5065c9b33989"
         icon: mdi:string-lights
         turn_on:
-          service: script.living_room_fairy_lights_on
+          action: script.living_room_fairy_lights_on
         turn_off:
-          service: script.living_room_fairy_lights_off
+          action: script.living_room_fairy_lights_off
 
 # https://developers.home-assistant.io/docs/core/entity/light#color-modes
 # https://docs.google.com/document/d/1dKHC0RpkIaUknPdXAXND3EDOuK1YGLlVsgABEkvwz4Q/edit
@@ -419,10 +419,10 @@ script:
     mode: parallel
     sequence:
       # https://www.home-assistant.io/docs/scripts/conditions/
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: "{{ light }}"
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: "{{ light | replace('light.', 'timer.') }}_timer"
         data:
@@ -436,10 +436,10 @@ script:
         example: "light.my_smart_bulb"
     mode: parallel
     sequence:
-      - service: input_boolean.turn_on
+      - action: input_boolean.turn_on
         data:
           entity_id: "{{ light | replace('light.', 'input_boolean.') }}_state"
-      - service: light.turn_on
+      - action: light.turn_on
         data:
           entity_id: "{{ light }}"
 
@@ -452,26 +452,26 @@ script:
               - condition: template
                 value_template: "{{ is_state(light, 'off') }}"
             sequence:
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: light.pieter_bedside
                 data:
                   profile: normal_main_bedroom_bedlamps
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: light.rouve_bedside
                 data:
                   profile: normal_main_bedroom_bedlamps
         default:
-          - service: automation.turn_off
+          - action: automation.turn_off
             target:
               entity_id: automation.dim_bedside_lamp
-          - service: light.turn_off
+          - action: light.turn_off
             target:
               entity_id:
                 - light.pieter_bedside
                 - light.rouve_bedside
-          - service: automation.turn_on
+          - action: automation.turn_on
             target:
               entity_id: automation.dim_bedside_lamp
 
@@ -492,7 +492,7 @@ script:
               - condition: template
                 value_template: "{{ is_state(light, 'off') and profile is defined }}"
             sequence:
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: "{{ light }}"
                 data:
@@ -501,11 +501,11 @@ script:
               - condition: template
                 value_template: "{{ is_state(light, 'off') and profile is undefined }}"
             sequence:
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: "{{ light }}"
         default:
-          - service: light.turn_off
+          - action: light.turn_off
             target:
               entity_id: "{{ light }}"
 
@@ -522,7 +522,7 @@ script:
       - repeat:
           count: "{{ state_attr(light_group, 'entity_id') | length }}"
           sequence:
-            - service: "timer.{{ timer_action }}"
+            - action: "timer.{{ timer_action }}"
               target:
                 entity_id: "{{ state_attr(light_group, 'entity_id')[repeat.index - 1] | replace('light.', 'timer.') ~ '_timer' }}"
               # use the default timer value since different lights could have different durations
@@ -589,7 +589,7 @@ script:
               - condition: template
                 value_template: "{{ initial_profile is defined }}"
             sequence:
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: "{{ light }}"
                 data:
@@ -609,7 +609,7 @@ script:
           # one step per brightness unit, but at most two a second
           steps: "{{ [[(target - start) | abs, (transition_duration * 2) | int] | min, 1] | max }}"
           delay: "{{ (transition_duration * 1000 / steps) | round(0) }}"
-      - service: system_log.write
+      - action: system_log.write
         data:
           message: "start: {{ start }}, target: {{ target }}, steps: {{ steps }}, delay: {{ delay }} ms"
           level: debug
@@ -632,7 +632,7 @@ script:
               then:
                 - stop: "{{ light }} was changed by hand"
             # brightness 0 on the last step turns the light off
-            - service: light.turn_on
+            - action: light.turn_on
               target:
                 entity_id: "{{ light }}"
               data:
@@ -640,7 +640,7 @@ script:
                 # if a bulb does support short transitions, use that to fill the gap until the next update
                 transition: "{{ delay / 1000 }}"
             - wait_for_trigger:
-                - platform: event
+                - trigger: event
                   event_type: fade_light_started
                   event_data:
                     light: "{{ light }}"
@@ -651,12 +651,12 @@ script:
                   value_template: "{{ wait.trigger is not none }}"
               then:
                 - stop: "a newer fade started on {{ light }}"
-            - service: system_log.write
+            - action: system_log.write
               data:
                 message: "brightness: {{ state_attr(light, 'brightness') or 0 }} (index: {{ repeat.index }})"
                 level: debug
                 logger: "homeassistant.components.script"
-      - service: system_log.write
+      - action: system_log.write
         data:
           message: "terminated"
           level: debug
@@ -667,11 +667,11 @@ automation:
   - alias: "Switch On Night Light If Motion Is Detected"
     id: "096415fb-9e87-411a-aef9-b9ba5fb9696d"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.foyer_motion_homebridge
       to: "on"
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: state
@@ -696,11 +696,11 @@ automation:
               - condition: sun
                 before: sunrise
                 before_offset: "-00:30:00"
-    action:
-      - service: scene.turn_on
+    actions:
+      - action: scene.turn_on
         target:
           entity_id: scene.night_lights
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.action_light_group_timers
         data:
@@ -711,54 +711,54 @@ automation:
   - alias: "Switch Off Light When Timer Expires"
     id: "23c86717-220f-4d56-b67c-d19e2f171836"
     initial_state: true
-    trigger:
+    triggers:
       # same entities as for "Stop Light Timer If Running When Light Turned Off"
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.living_room_lamp_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.front_door_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.foyer_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.kitchen_counter_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.scullery_counter_timer
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.hallway_timer
       # not the bedroom bedlamp: its timer can also dim it, see home.yaml
     mode: parallel
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         data:
           entity_id: "{{ trigger.event.data.entity_id | replace('_timer', '') | replace('timer', 'light') }}"
 
   - alias: "Inside Lights Auto On Upon Sunset or Arrival"
     id: "867f58cb-d941-4944-b919-6b446486a690"
     initial_state: true
-    trigger:
+    triggers:
       # https://www.home-assistant.io/cookbook/automation_sun/
-      - platform: sun
+      - trigger: sun
         event: sunset
         offset: "-01:00:00"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.anybody_home
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.anybody_home
         state: "on"
@@ -774,11 +774,11 @@ automation:
           - condition: state
             entity_id: binary_sensor.low_light
             state: "on"
-    action:
-      - service: scene.turn_on
+    actions:
+      - action: scene.turn_on
         target:
           entity_id: scene.normal_lights
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.hallway
         data:
@@ -798,19 +798,19 @@ automation:
           sequence:
             - condition: template
               value_template: "{{ is_state(repeat.item, 'active') }}"
-            - service: timer.cancel
+            - action: timer.cancel
               target:
                 entity_id: "{{ repeat.item }}"
 
   - alias: "Turn On Living Room Fairy Lights"
     id: "646d2364-7e74-4f89-841b-d2ccb9c1ba8b"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunset
         # 1 hour before sunset
         offset: "-01:00:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.anybody_home
         state: "on"
@@ -819,17 +819,17 @@ automation:
           {% set d = (now().month, now().day) %}
           {{  (11, 15) <= d or d <= (1, 15) }}
     actions:
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.living_room_fairy_lights
 
   - alias: "Turn Off Living Room Fairy Lights"
     id: "7bce466b-cfb9-4257-9bc2-bba06373ad69"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "21:30:00"
-      - platform: state
+      - trigger: state
         entity_id: light.living_room_lamp
         to: "off"
     # not a good idea due to assumed state of a light controlled by infrared
@@ -839,19 +839,19 @@ automation:
     #     entity_id: light.living_room_fairy_lights
     #     state: "on"
     actions:
-      - service: light.turn_off
+      - action: light.turn_off
         target:
           entity_id: light.living_room_fairy_lights
 
   - alias: "Bedlamps Auto On Upon Sunset or Arrival"
     id: "21b972ef-1e21-42b5-a137-9b160f601310"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunset
         offset: "-01:00:00"
         id: "sunset"
-      - platform: state
+      - trigger: state
         # pieter and rouve (for now)
         entity_id: binary_sensor.family_present
         to: "on"
@@ -859,7 +859,7 @@ automation:
           - "unavailable"
           - "unknown"
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.disable_auto_on_bedlamps
         state: "off"
@@ -874,13 +874,13 @@ automation:
             after_offset: "-01:00:00"
           - condition: sun
             before: sunrise
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: light.pieter_bedside
         data:
           profile: normal_main_bedroom_bedlamps
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.rouve_bedside
         data:
@@ -889,7 +889,7 @@ automation:
       # even if we changed it to turn on if we (the parents) were out together, baby might not have been with us,
       # e.g. if we had a babysitter.
       - condition: "{{ trigger.id == 'sunset' and is_state('input_boolean.baby_sleep_mode', 'off') }}"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.bedroom_bedlamp
         data:
@@ -898,11 +898,11 @@ automation:
   - alias: "Bedlamps On Upon Server Start"
     id: "1e8cf815-a52a-4fe6-a536-e25e234381bc"
     initial_state: true
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.disable_auto_on_bedlamps
         state: "off"
@@ -926,7 +926,7 @@ automation:
       - condition: state
         entity_id: input_boolean.skip_next_wake_up_time
         state: "off"
-    action:
+    actions:
       - wait_template: "{{ is_state('light.pieter_bedside', 'off') }}"
         timeout:
           minutes: 2
@@ -935,18 +935,18 @@ automation:
         timeout:
           minutes: 2
         continue_on_timeout: false
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.pieter_bedside
         data:
           profile: normal_main_bedroom_bedlamps
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.rouve_bedside
         data:
           profile: normal_main_bedroom_bedlamps
       - condition: "{{ is_state('input_boolean.baby_sleep_mode', 'off') and now() <= today_at('19:30') }}"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.bedroom_bedlamp
         data:
@@ -960,42 +960,42 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.low_light
         to: "on"
       # targeted triggers replacing the old /15 polling trigger, which papered over these cases:
       # entering the daytime window while already home (see the time gate in the conditions)
-      - platform: time
+      - trigger: time
         at: "08:00:00"
-      - platform: sun
+      - trigger: sun
         event: sunrise
         offset: "01:30:00"
       # the electricity feed condition below blocks runs during load shedding; retry once it's restored
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.electricity_feed
         to: "on"
       # similarly, the housekeeping condition below blocks runs while cleaning is in progress
       # (note: "Revert Cleaning Day Lights" reverts the cleaning-day lights on this same trigger;
       # this one restores the normal lights, which that automation doesn't touch)
-      - platform: state
+      - trigger: state
         entity_id: calendar.housekeeping
         to: "off"
         # same guard as in "Revert Cleaning Day Lights": the calendar has flapped via unavailable at night
         not_from: "unavailable"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.anybody_home
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-      - platform: state
+      - trigger: state
         entity_id: sensor.ceres_battery_state
         to: 'Not Charging'
-      - platform: state
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         to: "off"
-    condition:
+    conditions:
       # disabled to figure out whether this "something needs turning on" guard is needed at all
       - condition: or
         enabled: false
@@ -1068,11 +1068,11 @@ automation:
       - condition: state
         entity_id: input_boolean.baby_sleep_mode
         state: "off"
-    action:
-      - service: scene.turn_on
+    actions:
+      - action: scene.turn_on
         target:
           entity_id: scene.normal_lights
-      - service: light.turn_on
+      - action: light.turn_on
         entity_id: light.hallway
         data:
           profile: normal_tp_link_rgb
@@ -1080,31 +1080,31 @@ automation:
   - alias: "Lights Off When Loadshedding"
     id: "e4867511-07e3-4873-bd78-ecaec953adb4"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.electricity_feed
         to: "off"
     mode: single
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: sun
             after: sunrise
           - condition: sun
             before: sunset
-    action:
+    actions:
       # currently the only light on battery
-      - service: light.turn_off
+      - action: light.turn_off
         entity_id: light.living_room_lamp
 
   - alias: "Bedlamps On Upon Low Light"
     id: "5cdd58f4-dcec-4f50-9451-8d40dd8c2215"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.low_light
         to: "on"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.disable_auto_on_bedlamps
         state: "off"
@@ -1119,19 +1119,19 @@ automation:
           - condition: state
             entity_id: binary_sensor.rouve_present
             state: "on"
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: light.pieter_bedside
         data:
           profile: normal_main_bedroom_bedlamps
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.rouve_bedside
         data:
           profile: normal_main_bedroom_bedlamps
       - condition: "{{ is_state('input_boolean.baby_sleep_mode', 'off') and now() <= today_at('18:45') }}"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.bedroom_bedlamp
         data:
@@ -1141,18 +1141,18 @@ automation:
     id: "7f64fa82-a158-4f78-b406-2f0653f8f764"
     # let's keep normal lights on all day
     initial_state: false
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunrise
         offset: "01:30:00"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.low_light
         to: "off"
         # let's see if we can remove this condition permanently, since we're using a real illuminance sensor in the house now
         # to avoid the light turning off when there briefly is bright sunshine
         # for:
         #   minutes: 15
-    condition:
+    conditions:
       condition: and
       conditions:
         - condition: state
@@ -1172,8 +1172,8 @@ automation:
         - condition: state
           entity_id: binary_sensor.workday
           state: "off"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         target:
           entity_id:
             - light.normal_light_group
@@ -1182,30 +1182,30 @@ automation:
   - alias: "Bedlamps Off After Sunrise"
     id: "7d865580-b23b-47e1-8068-9bb202af535b"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunrise
         offset: "01:30:00"
-      - platform: time
+      - trigger: time
         at: "09:30:00"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         target:
           entity_id: light.main_bedroom_group
 
   - alias: "Foyer Light Off After Sunrise"
     id: "03a3b790-c37f-4d51-906e-540afe1fe5cd"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunrise
         offset: "00:30:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.contractor_mode
         state: "off"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         target:
           entity_id: light.foyer
 
@@ -1218,10 +1218,10 @@ automation:
     id: "5486f6f9-da52-4cf0-8a23-e54f40a80721"
     # don't reset this after a reload/restart, since we might've disabled this deliberately via the ui
     # initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.wake_up_time
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.wake_up_routine_day
         state: "on"
@@ -1236,7 +1236,7 @@ automation:
           - condition: state
             entity_id: light.hallway
             state: "off"
-    action:
+    actions:
       # skip_next_wake_up_time is cleared later, once by "Clear Skip Next Wake Up Time" at
       # 08:00 – not here, so it stays in effect for the whole lie-in morning instead of just
       # until this fixed clock time
@@ -1245,7 +1245,7 @@ automation:
             entity_id: input_boolean.skip_next_wake_up_time
             state: "off"
         then:
-          - service: scene.turn_on
+          - action: scene.turn_on
             target:
               entity_id: scene.normal_lights
           # it's a bit wild if alarms go off and lights turn on all at the same time – be gentle
@@ -1299,7 +1299,7 @@ automation:
                         attribute: brightness
                         below: 13  # 13/255 ~= 5%
                 then:
-                  - service: light.turn_on
+                  - action: light.turn_on
                     target:
                       entity_id: light.pieter_bedside
                     data:
@@ -1316,7 +1316,7 @@ automation:
                         attribute: brightness
                         below: 13  # 13/255 ~= 5%
                 then:
-                  - service: light.turn_on
+                  - action: light.turn_on
                     target:
                       entity_id: light.rouve_bedside
                     data:
@@ -1338,7 +1338,7 @@ automation:
                         attribute: brightness
                         below: 13  # 13/255 ~= 5%
                 then:
-                  - service: light.turn_on
+                  - action: light.turn_on
                     target:
                       entity_id:
                         - light.hallway
@@ -1359,7 +1359,7 @@ automation:
               #           attribute: brightness
               #           below: 13  # 13/255 ~= 5%
               #   then:
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id:
                     - light.foyer
@@ -1369,7 +1369,7 @@ automation:
                   minutes: 1
               # these script calls don't block/wait, so the transitions will start at almost the same time
               # https://www.home-assistant.io/integrations/script/#waiting-for-script-to-complete
-              - service: script.turn_on
+              - action: script.turn_on
                 target:
                   entity_id: script.fade_light
                 data:
@@ -1377,7 +1377,7 @@ automation:
                     light: light.pieter_bedside
                     target_brightness_pct: 40
                     transition_duration: 120
-              - service: script.turn_on
+              - action: script.turn_on
                 target:
                   entity_id: script.fade_light
                 data:
@@ -1393,7 +1393,7 @@ automation:
                     entity_id: input_boolean.baby_sleep_mode
                     state: "off"
                 then:
-                  - service: script.turn_on
+                  - action: script.turn_on
                     target:
                       entity_id: script.fade_light
                     data:
@@ -1401,7 +1401,7 @@ automation:
                         light: light.hallway
                         target_brightness_pct: 60
                         transition_duration: 120
-              - service: script.turn_on
+              - action: script.turn_on
                 target:
                   entity_id: script.fade_light
                 data:
@@ -1410,17 +1410,17 @@ automation:
                     target_brightness_pct: 60
                     transition_duration: 120
             else:
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: light.pieter_bedside
                 data:
                   profile: normal_main_bedroom_bedlamps
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: light.rouve_bedside
                 data:
                   profile: normal_main_bedroom_bedlamps
-              - service: light.turn_on
+              - action: light.turn_on
                 target:
                   entity_id: light.foyer
                 data:
@@ -1432,7 +1432,7 @@ automation:
                     entity_id: input_boolean.baby_sleep_mode
                     state: "off"
                 then:
-                  - service: light.turn_on
+                  - action: light.turn_on
                     target:
                       entity_id: light.hallway
                     data:
@@ -1444,14 +1444,14 @@ automation:
   - alias: "Hallway Light On At Child Wake-up Time"
     id: "510b85e2-2d20-4401-9087-33903943854f"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.baby_wake_up_time
         id: wake_up_time
-      - platform: state
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         to: "off"
-    condition:
+    conditions:
       # we're sleeping in, so keep the hallway dark too
       - condition: state
         entity_id: input_boolean.skip_next_wake_up_time
@@ -1469,8 +1469,8 @@ automation:
               {% set our_wake_up_time = states('input_datetime.wake_up_time') | today_at %}
               {% set baby_wake_up_time = states('input_datetime.baby_wake_up_time') | today_at %}
               {{ our_wake_up_time <= now() <= baby_wake_up_time }}
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: light.hallway
         data:
@@ -1478,15 +1478,15 @@ automation:
 
   - alias: "Wake-up Lights"
     id: "ca60418c-1870-4c55-845d-4d5eba9aea52"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.ceres_battery_state
         to: "Not Charging"  # Can be to Charging or Full
-      - platform: state
+      - trigger: state
         entity_id: input_boolean.baby_sleep_mode
         to: "off"
     mode: single
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: state
@@ -1499,21 +1499,21 @@ automation:
           - condition: state
             entity_id: light.living_room_lamp
             state: "off"
-    action:
+    actions:
       # gotcha:
       # when calling the script in a non-blocking way (i.e. using script.turn_on)
       # you need to include the variables key under data,
       # but when called in a blocking way, you must drop the variables key.
-      - service: script.action_light_group_timers
+      - action: script.action_light_group_timers
         data:
           light_group: light.night_group
           timer_action: cancel
-      - service: light.turn_off
+      - action: light.turn_off
         target:
           entity_id: light.night_group
       - delay:
           seconds: 1
-      - service: scene.turn_on
+      - action: scene.turn_on
         target:
           entity_id: scene.normal_lights
       - condition: state
@@ -1525,7 +1525,7 @@ automation:
       - condition: state
         entity_id: light.main_bedroom_group
         state: "on"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.hallway
         data:
@@ -1535,7 +1535,7 @@ automation:
       - condition: state
         entity_id: binary_sensor.daytime
         state: "off"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.foyer
         data:
@@ -1544,12 +1544,12 @@ automation:
   # set up automation on device to immediately update the sensors
   - alias: "Switch Off Bedlamp When Plugging In Phone"
     id: "ffd14255-4539-43e3-b9a5-be8b82a6b5b6"
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: sensor.ceres_battery_state
       from: 'Not Charging'  # Can be to Charging or Full
     mode: single
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: state
@@ -1569,8 +1569,8 @@ automation:
           # - condition: state
           #   entity_id: light.pieter_bedside
           #   state: "on"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         target:
           entity_id: light.pieter_bedside
       - wait_template: "{{ is_state('light.pieter_bedside', 'off') }}"
@@ -1601,7 +1601,7 @@ automation:
             {% endfor %}
             {{ ns.lights }}
       - condition: "{{ remaining_lights | length > 0 }}"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "💡 Lights"
           message: >-
@@ -1627,46 +1627,46 @@ automation:
 
   - alias: "Turn Off All Lights From Alert Action"
     id: "d04f66b5-1ae9-4f6d-bfb2-6c204e82ba19"
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: LIGHTS_OFF
-    action:
+    actions:
       - variables:
           lights: "{{ trigger.event.data.entity_id }}"
-      - service: light.turn_off
+      - action: light.turn_off
         target:
           entity_id: "{{ lights }}"
 
   - alias: "Hallway Light Off When Bedroom Lights Off"
     id: "d6a989ae-c951-4b0e-baab-cdd49b44269e"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: light.main_bedroom_group
         to: "off"
-    condition:
+    conditions:
       - condition: time
         after: "20:00:00"
         before: "01:00:00"
       - condition: state
         entity_id: light.hallway
         state: "on"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         entity_id: light.hallway
 
   - alias: "Save Last Smart Bulb State"
     id: "ba2755f4-d8a2-4f1c-a7f8-32642c780ee7"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - light.foyer
           - light.hallway
     mode: parallel
-    condition:
+    conditions:
       # power was NOT recently restored (2 min), causing the light to turn on and connect to hass, and trigger this automation
       # it would also mean it wasn't a hass restart
       # - condition: template
@@ -1674,18 +1674,18 @@ automation:
       - condition: state
         entity_id: binary_sensor.electricity_feed
         state: "on"
-    action:
-      - service: "input_boolean.turn_{{ 'on' if is_state(trigger.entity_id, 'on') else 'off' }}"
+    actions:
+      - action: "input_boolean.turn_{{ 'on' if is_state(trigger.entity_id, 'on') else 'off' }}"
         data:
           entity_id: "{{ trigger.entity_id | replace('light.', 'input_boolean.') }}_state"
 
   - alias: "Restore Smart Bulb Statuses After Power Restored"
     id: "1d1af600-8b45-49c9-9b10-4d7616080867"
     initial_state: true
-    trigger:
+    triggers:
       # tp-link smart bulbs always turn on when power is connected
       # this will thus trigger the moment the smart bulb reconnects to the network and hass
-      - platform: state
+      - trigger: state
         entity_id:
           - light.foyer
           - light.hallway
@@ -1694,7 +1694,7 @@ automation:
     # some other ideas:
     # - simplify all of this by only have a time window condition and always turn the lights off (say between 11 pm and 6 am)
     #   downside is that you simply can't turn on the lights during those times.
-    condition:
+    conditions:
       - condition: and
         conditions:
           # only if the light state and saved state disagrees: trigger says on; state says off
@@ -1709,8 +1709,8 @@ automation:
           # in other words, give 2 min for HA to restart and then, due to that, don't change the smart bulb statuses
           - condition: template
             value_template: "{{ (utcnow() - states('sensor.home_assistant_uptime') | as_datetime).seconds / 60 > 2 }}"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         data:
           entity_id: "{{ trigger.entity_id }}"
 
@@ -1736,16 +1736,16 @@ automation:
     # when the one bedlight is turned off, dim the other
     id: "29c4493b-3254-4622-9456-e80ede2cfd99"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: light.rouve_bedside
         to: "off"
         id: "light.pieter_bedside"
-      - platform: state
+      - trigger: state
         entity_id: light.pieter_bedside
         to: "off"
         id: "light.rouve_bedside"
-    condition:
+    conditions:
       - condition: time
         after: "19:30:00"
         before: "01:00:00"
@@ -1753,8 +1753,8 @@ automation:
         # on if either or both are on
         entity_id: light.main_bedroom_group
         state: "on"
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: "{{ trigger.id }}"
         data:
@@ -1762,12 +1762,12 @@ automation:
       - condition: state
         entity_id: light.hallway
         state: "on"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.hallway
         data:
           profile: low_tp_link_rgb
-      - service: switch.turn_off
+      - action: switch.turn_off
         target:
           entity_id: switch.bug_zapper
 
@@ -1810,8 +1810,8 @@ automation:
   - alias: "Stop Light Timer If Running When Light Turned Off"
     id: "5878e444-72bc-4633-85c9-de0ebf5a57dd"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id:
         # same entities as for "Switch Off Light When Timer Expires"
         - light.living_room_lamp
@@ -1823,26 +1823,26 @@ automation:
         - light.bedroom_bedlamp
       to: "off"
     mode: parallel
-    condition:
+    conditions:
       condition: template
       value_template: "{{ is_state(trigger.entity_id | replace('light.', 'timer.') ~ '_timer', 'active') }}"
-    action:
-      - service: timer.cancel
+    actions:
+      - action: timer.cancel
         target:
           entity_id: "{{ trigger.entity_id | replace('light.', 'timer.') }}_timer"
 
   - alias: "Switch On Front Door Light When Any Cover Opened"
     id: "2f00ee50-2203-4ba6-a6f2-37052dfba07e"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id:
         - cover.main_gate
         - cover.garage_doors_lhs
         - cover.garage_doors_rhs
       to: "open"
     mode: queued
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: or
@@ -1854,8 +1854,8 @@ automation:
           - condition: state
             entity_id: light.front_door
             state: "off"
-    action:
-      - service: script.turn_on
+    actions:
+      - action: script.turn_on
         target:
           entity_id: script.turn_on_light_and_timer
         data:
@@ -1866,14 +1866,14 @@ automation:
   - alias: "Switch On Or Extend Front Door Light When Cover Closed"
     id: "5ac8367e-9016-49ee-a3cf-64861c03aa17"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: call_service
         event_data:
           domain: cover
           service: close_cover
     mode: queued
-    condition:
+    conditions:
       - condition: and
         conditions:
           - condition: or
@@ -1889,8 +1889,8 @@ automation:
               {% set timer = 'timer.front_door_timer' %}
               {% set finishes_at = (state_attr(timer, 'finishes_at') | as_datetime) if state_attr(timer, 'finishes_at') else None %}
               {{ finishes_at == None or (finishes_at - now()).seconds < 60 }}
-    action:
-      - service: script.turn_on
+    actions:
+      - action: script.turn_on
         target:
           entity_id: script.turn_on_light_and_timer
         data:
@@ -1904,8 +1904,8 @@ automation:
   - alias: "Switch Garage Light According To Door Status"
     id: "33afb33f-1c65-4e9f-83ca-2796d4da5737"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - cover.garage_doors
         # a dropout says nothing about the doors, so it mustn't turn the light off.
@@ -1913,7 +1913,7 @@ automation:
           - "unavailable"
           - "unknown"
     mode: queued
-    action:
+    actions:
       # retried because of occasional poor wifi connectivity in that location
       # alternative:
       # https://community.home-assistant.io/t/most-efficient-way-to-track-if-lights-has-been-left-on-for-over-x-minutes/374544/12
@@ -1923,7 +1923,7 @@ automation:
           target_light_state: "{{ 'on' if trigger.to_state.state == 'open' else 'off' }}"
       - repeat:
           sequence:
-            - service: "light.turn_{{ target_light_state }}"
+            - action: "light.turn_{{ target_light_state }}"
               entity_id: light.garage
             - delay:
                 seconds: 30
@@ -1935,11 +1935,11 @@ automation:
 
   - alias: "Enable Auto On Bedlamps"
     id: "f7b5e209-9efd-421a-a598-aa7493b7f52e"
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "00:00"
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.disable_auto_on_bedlamps
 
@@ -1952,8 +1952,8 @@ automation:
   - alias: "Toggle Hallway Light"
     id: "161a5d6e-6863-412d-b9a0-35856339627a"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.hallway_light_switch
         from:
           - "on"
@@ -1961,24 +1961,24 @@ automation:
         to:
           - "on"
           - "off"
-    action:
+    actions:
       # no profile on purpose: a single press should behave like any other light switch
-      - service: light.toggle
+      - action: light.toggle
         target:
           entity_id: light.hallway
 
   - alias: "Yard Lights Off At Sunrise"
     id: "ba2febfd-88bf-4dd8-8e6d-8a171bc2fc18"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunrise
-    condition:
+    conditions:
       - condition: state
         entity_id: light.yard_group
         state: "on"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         target:
           entity_id: light.yard_group
 
@@ -1987,15 +1987,15 @@ automation:
     initial_state: true
     # queued, not single: a quick second press shouldn't be dropped while the first run waits
     mode: queued
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: event.kitchen_counter_lights
-    action:
+    actions:
       # the rgbw2 toggles its own output locally, but the button event can reach ha before the
       # light's new state does – mirroring straight away would copy the pre-press state and leave
       # the counters inverted, so wait for the kitchen light to report its change first
       - wait_for_trigger:
-          - platform: state
+          - trigger: state
             entity_id: light.kitchen_counter
             to:
               - "on"
@@ -2010,7 +2010,7 @@ automation:
           - "on"
           - "off"
       # mirror the state
-      - service: "light.turn_{{ states('light.kitchen_counter') }}"
+      - action: "light.turn_{{ states('light.kitchen_counter') }}"
         target:
           entity_id: light.scullery_counter
 

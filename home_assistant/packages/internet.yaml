@@ -230,21 +230,21 @@ automation:
   - alias: "Notify If Internet Status Changed"
     id: "ff386c09-1dd5-4381-b404-abad62bffb01"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.internet_connection
         from: "on"
         to: "off"
         for:
           minutes: 2
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.internet_connection
         from: "off"
         to: "on"
         for:
           minutes: 1
     mode: queued
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.pieter_present
         state: "on"
@@ -260,8 +260,8 @@ automation:
           {{ trigger.to_state.state == "off" or
              (trigger.to_state.state == "on" and
               (utcnow() - trigger.from_state.last_changed).total_seconds() >= 120) }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Internet"
           message: >-
@@ -278,8 +278,8 @@ automation:
   - alias: "Detect When Extender Disconnected"
     id: "b5d61b3c-516a-4428-9141-969d9fc47b4c"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.front_extender
           - binary_sensor.back_extender
@@ -292,15 +292,15 @@ automation:
       # in "Detect When Extender Reconnected")
       now_dt: "{{ now() }}"
     mode: parallel
-    action:
-      - service: timer.start
+    actions:
+      - action: timer.start
         target:
           entity_id: "{{ trigger.entity_id | replace('binary_sensor', 'timer') }}_disconnected"
         data:
           # test duration
           # if changed here, change it in "Notify When Extender Disconnected" too
           duration: "00:02:00"
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: "{{ trigger.entity_id | replace('binary_sensor', 'input_datetime') }}_disconnected"
         data:
@@ -309,8 +309,8 @@ automation:
   - alias: "Detect When Extender Reconnected"
     id: "a80aad69-169e-4a24-aec0-088512a443ae"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.front_extender
           - binary_sensor.back_extender
@@ -324,7 +324,7 @@ automation:
       # the time the state actually changed rather than when the delay ends
       now_dt: "{{ now() }}"
     mode: parallel
-    action:
+    actions:
       # if the timer completed at least once
       - choose:
           - conditions:
@@ -347,7 +347,7 @@ automation:
               # the same delivery window aren't guaranteed to both surface
               - delay:
                   seconds: 1
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ Network"
                   message: >-
@@ -362,30 +362,30 @@ automation:
                     group: "home-internet"
                     url: homeassistant://navigate/lovelace-main/internet
                     tag: "{{ trigger.entity_id }}"
-      - service: timer.cancel
+      - action: timer.cancel
         target:
           entity_id: "{{ trigger.entity_id | replace('binary_sensor', 'timer') }}_disconnected"
 
   - alias: "Notify When Extender Disconnected"
     id: "8335b7df-93d6-4ea4-8022-9d0d2ed87e46"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.front_extender_disconnected
-      - platform: event
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.back_extender_disconnected
     mode: parallel
-    action:
+    actions:
       # guard: only continue if still off, otherwise we can get stuff in a timer restart loop due to race conditions
       - condition: template
         value_template: >-
           {% set binary_sensor = trigger.event.data.entity_id | replace('timer', 'binary_sensor') | replace('_disconnected', '') %}
           {{ is_state(binary_sensor, 'off') }}
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Network"
           message: >-
@@ -400,7 +400,7 @@ automation:
             tag: >-
               {% set binary_sensor_entity_id = trigger.event.data.entity_id | replace('timer', 'binary_sensor') | replace('_disconnected', '') %}
               {{ binary_sensor_entity_id }}
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: "{{ trigger.event.data.entity_id }}"
         data:

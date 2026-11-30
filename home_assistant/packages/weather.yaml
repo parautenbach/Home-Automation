@@ -1482,6 +1482,10 @@ automation:
         entity_id: binary_sensor.pieter_present
         state: "on"
     action:
+      # each brief has its own switch, so either, both or neither can be sent
+      - variables:
+          send_templated_brief: false
+          send_claude_brief: true
       - delay:
           minutes: 15
       - action: weather.get_forecasts
@@ -1674,206 +1678,213 @@ automation:
             {% from 'environment.jinja' import get_direction_8 %}
             {% set abbr = get_direction_8(afternoon_wind.bearing | float(0)) | trim %}
             {{ compass_names.get(abbr, abbr) }}
-      - service: notify.mobile_app_ceres
-        data:
-          title: "🌤️ Weather Brief"
-          message: >-
-            {% set later_condition = condition_words.get(rest_of_today.condition, rest_of_today.condition | replace('-', ' ')) %}
-            {# how it feels reads as one sentence about the air, not two readings bolted together:
-               the humidity word sits alongside the temperature word rather than trailing it with a
-               percentage, which the dashboards carry anyway. The word is dropped entirely if the
-               perception is unknown, rather than leaving a dangling "and" #}
-            {% set humidity_phrase = humidity_phrases.get(humidity_state, '') %}
-            {# "and" only holds when both words pull the same way; one pleasant and one not needs
-               "but" ("cold but comfortable"), and two words that agree outright ("comfortable and
-               comfortable") drop the humidity half #}
-            {% if humidity_phrase == heat_label | lower %}
-              {% set humidity_clause = '' %}
-            {% else %}
-              {% set conjunction = 'and' if (heat_state in pleasant_heat) == (humidity_state in pleasant_humidity) else 'but' %}
-              {% set humidity_clause = ' ' ~ conjunction ~ ' ' ~ humidity_phrase if humidity_phrase else '' %}
-            {% endif %}
-            {% set feel_clause = "It's " ~ (heat_label | lower) ~ humidity_clause ~ ' at ' ~ current_temp ~ '°C' %}
-            {# fog_conditions is inferred from dew point spread + wind + moisture, not observed directly,
-               and it's real-time only - there's no forecast for onset or when it would lift.
-               The brief always opens with how it feels outside; confirmed fog qualifies that sentence
-               rather than displacing it, while fog that has only just crossed the bar drops to the
-               trailing extras below. Under the bar nothing is said at all - that band is the
-               merely-dewy one a calm night produces, where a fog warning is noise #}
-            {# rain qualifies the opening sentence the same way; the fog sensor is gated off while
-               it's recently been raining, so the two never meet #}
-            {# wind belongs in the opening sentence rather than trailing it as one of its own:
-               two sentences each ending in "now" read as a single thought cut in half. It carries
-               an article here, the way the afternoon clause does #}
-            {% if wind_state == 'calm' %}
-              {% set wind_phrase = 'calm' %}
-            {% else %}
-              {% set descriptor = (wind_phrases[wind_state] | lower)
-                                  ~ (' from the ' ~ wind_dir if wind_dir else '')
-                                  ~ ' (' ~ wind_speed ~ ')' %}
-              {% set wind_phrase = ('an ' if descriptor[0] in 'aeiou' else 'a ') ~ descriptor %}
-            {% endif %}
-            {# rain and fog join the same list, never both at once - the fog sensor is gated off
-               while it's recently been raining #}
-            {% if raining_now %}
-              {% set with_phrases = [rain_now_state | replace('no_rain', 'light') ~ ' rain', wind_phrase] %}
-            {% elif fog_chance == 'present' %}
-              {% set with_phrases = ['fog', wind_phrase] %}
-            {% else %}
-              {% set with_phrases = [wind_phrase] %}
-            {% endif %}
-            {# "with calm" doesn't stand up on its own the way "with a light breeze" does, so a
-               calm morning with nothing else to report joins on "and" instead #}
-            {% if wind_state == 'calm' and with_phrases | length == 1 %}
-              {% set now_clause = feel_clause ~ ' and calm.' %}
-            {% else %}
-              {% set now_clause = feel_clause ~ ' with ' ~ (with_phrases | join(' and ')) ~ '.' %}
-            {% endif %}
-            {# UV qualifies the sky rather than the high - a cool clear day burns - so it rides in
-               the condition's bracket, joining the mm there when there's rain to report. With no
-               condition to carry it, the high is the only host left #}
-            {% set uv_item = [uv_later ~ ' UV'] if uv_later else [] %}
-            {% set wet_paren = ' (' ~ ([rest_of_today.mm ~ ' mm'] + uv_item) | join(', ') ~ ')' %}
-            {% set dry_paren = ' (' ~ (uv_item | join) ~ ')' if uv_item else '' %}
-            {# the condition is only wet when a wet hour is still to come, so the condition word
-               carries how heavy it is ("Heavy rain expected around 09:00") #}
-            {# rain the station is measuring now that the forecast carries into the next hour
-               continues rather than starts #}
-            {% set next_hour = (now() + timedelta(hours=1)).strftime('%H:00') %}
-            {% if raining_now and rest_of_today.onset == next_hour %}
-              {% set later_clause = (later_condition | capitalize) ~ ' expected to continue' ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
-            {# rain now with a forecast lull before the next wet hour - the next spell is more
-               of it, not a fresh start #}
-            {% elif raining_now and rest_of_today.onset %}
-              {% set later_clause = 'More ' ~ later_condition ~ ' expected around ' ~ rest_of_today.onset ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
-            {% elif rest_of_today.onset %}
-              {% set later_clause = (later_condition | capitalize) ~ ' expected around ' ~ rest_of_today.onset ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
-            {% elif rest_of_today.mm > 0 %}
-              {# rain still to come but too thin for the forecast to call any hour wet, so
-                 "Partly cloudy" alone wouldn't imply it - it needs saying out loud #}
-              {% set later_clause = (later_condition | capitalize) ~ ' with some rain' ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
-            {# below that, no time or amount: a trace supports neither #}
-            {% elif rest_of_today.possible %}
-              {% set chance = 'an outside chance of ' ~ ('more ' if raining_now else '') ~ 'rain' %}
-              {% if rest_of_today.condition %}
-                {% set later_clause = (later_condition | capitalize) ~ ' later with ' ~ chance ~ dry_paren ~ ', high of ' ~ today_high ~ '°C' %}
-              {% else %}
-                {% set later_clause = 'High of ' ~ today_high ~ '°C with ' ~ chance ~ dry_paren %}
-              {% endif %}
-            {% elif rest_of_today.condition %}
-              {% set later_clause = (later_condition | capitalize) ~ ' later' ~ dry_paren ~ ', high of ' ~ today_high ~ '°C' %}
-            {% else %}
-              {% set later_clause = 'High of ' ~ today_high ~ '°C' ~ dry_paren %}
-            {% endif %}
-            {# the brief reads as two blocks: everything measured right now, then everything
-               forecast for the rest of today. Fog and pressure are current readings and
-               belong with the opening sentence, not stranded behind the forecast #}
-            {% set now_extras = [] %}
-            {% if fog_chance == 'possible' %}
-              {% set now_extras = now_extras + ['Fog possible.'] %}
-            {% endif %}
-            {% if pressure_state in ['rising_rapidly', 'falling_rapidly'] %}
-              {% set now_extras = now_extras + ['Pressure ' ~ (pressure_label | lower) ~ '.'] %}
-            {% endif %}
-            {# the afternoon wind closes the forecast sentence rather than taking one of its own:
-               the brief is one sentence for now and one for later, with only the optional
-               heads-ups between them. Always stated whenever the window still has hours in it,
-               including for a quiet day: "no news" would be indistinguishable from a missing
-               forecast, and knowing the afternoon stays light is itself worth confirming #}
-            {% if afternoon_wind.speed is not none %}
-              {# mirrors the now clause above, where a direction is meaningless for calm #}
-              {% if afternoon_wind_state == 'calm' %}
-                {% set afternoon_phrase = ', calm this afternoon' %}
-              {% else %}
-                {% set descriptor = (wind_phrases[afternoon_wind_state] | lower)
-                                    ~ (' from the ' ~ afternoon_wind_dir if afternoon_wind_dir else '')
-                                    ~ ' (' ~ afternoon_wind_speed ~ ')' %}
-                {# 'extreme storm' is the one phrase in the table that opens on a vowel #}
-                {# "and", not "with": the forecast sentence may already carry a "with some rain" #}
-                {% set afternoon_phrase = ', and ' ~ ('an ' if descriptor[0] in 'aeiou' else 'a ')
-                                          ~ descriptor ~ ' this afternoon' %}
-              {% endif %}
-            {% else %}
-              {% set afternoon_phrase = '' %}
-            {% endif %}
-            {{ ([now_clause] + now_extras + [later_clause ~ afternoon_phrase ~ '.']) | join(' ') }}
-          data:
-            url: homeassistant://navigate/lovelace-main/environment
-            group: "environment"
-      # trial: the same readings written up by claude, sent alongside the templated brief to
-      # compare the two. a failed call only skips this second notification
-      - service: ai_task.generate_data
-        continue_on_error: true
-        data:
-          task_name: "morning weather brief"
-          entity_id: ai_task.claude_sonnet
-          # literal, so the data keeps one item per line
-          instructions: |-
-            Write this morning's weather brief for someone in Cape Town, as a phone
-            notification. Decide what matters most about today and lead with it; leave out
-            what doesn't matter. Always touch on temperature, humidity, wind and the sky.
-            Weather only, no advice.
-
-            Style: plain prose, no markdown or greeting, under 250 characters. Qualitative
-            words over percentages; °C, km/h and the 24-hour clock. Directions in lowercase
-            ("from the west"). Keep the wind, sky and rain words given below, as the
-            dashboards use them too.
-
-            About the data:
-            - the weather station is sheltered and reads well under the forecast for
-              sustained wind, so the two speeds aren't comparable
-            - the forecast labels an hour rain even for a trace; we don't count an hour under
-              0.1 mm as wet in any way that matters
-            - a separate notification fires when UV crosses into moderate and very high
-
-            Right now (measured):
-            {#- claude uses the terms we use on the dashboards #}
-            - temperature: {{ current_temp }}°C, feels {{ heat_label | lower }}
-            - humidity: {{ humidity_phrases.get(humidity_state, humidity_state) }}
-            - wind: {{ wind_phrases[wind_state] | lower }}, {{ wind_speed }}{{ ' from the ' ~ wind_dir if wind_dir and wind_state != 'calm' }}
-            - raining: {{ rain_now_state | replace('no_rain', 'light') ~ ' rain' if raining_now else 'no' }}
-            - fog: {{ {'present': 'yes', 'possible': 'possible'}.get(fog_chance, 'no') }}
-            - pressure: {{ pressure_label | lower }}
-            - rain yesterday: {{ states('sensor.weather_forecast_precipitation_yesterday') | float(0) }} mm
-
-            Forecast for the rest of today:
-            - high: {{ today_high }}°C
-            - UV peak: {{ rest_of_today.uv_peak }} ({{ uv_later or 'low' }})
-            - rain: {{ rest_of_today.mm }} mm in all{{ ', first hour of 0.1 mm or more at ' ~ rest_of_today.onset if rest_of_today.onset }}
-            {%- if afternoon_wind.speed is not none %}
-            - windiest hour between noon and sunset: {{ wind_phrases[afternoon_wind_state] | lower }},
-              {{ afternoon_wind_speed }}{{ ' from the ' ~ afternoon_wind_dir if afternoon_wind_dir and afternoon_wind_state != 'calm' }}
-            {%- endif %}
-            - hourly:
-            {#- we don't need the full 48 hours, and times are converted to local so the
-                model can't get the conversion wrong #}
-            {% for f in hourly['weather.openweathermap']['forecast'] %}
-            {%- set dt = f.datetime | as_datetime | as_local %}
-            {%- if dt.date() == now().date() and dt > now() %}
-              - {{ dt.strftime('%H:%M') }}: {{ condition_words.get(f.condition, f.condition | replace('-', ' ')) }},
-                {{ f.temperature | round(0) }}°C, {{ f.precipitation | float(0) }} mm rain
-                ({{ f.precipitation_probability | int(0) }}% chance), wind {{ f.wind_speed | float(0) | round(0) }} km/h
-                from {{ f.wind_bearing | float(0) | round(0) }}°, humidity {{ f.humidity }}%
-            {%- endif %}
-            {% endfor %}
-        response_variable: ai_brief
       - if:
           - condition: template
-            value_template: "{{ ai_brief is defined and ai_brief.data is string and ai_brief.data | trim | length > 0 }}"
+            value_template: "{{ send_templated_brief }}"
         then:
           - service: notify.mobile_app_ceres
             data:
-              title: "🤖 Weather Brief"
-              # ios push cuts the message at 256 characters, mid-word - so an overlong brief drops
-              # whole sentences to fit instead
+              title: "🌤️ Weather Brief"
               message: >-
-                {% set text = ai_brief.data | trim %}
-                {% if text | length > 256 %}
-                  {% set end = text[:257].rfind('. ') %}
-                  {{ text[:end + 1] if end > 0 else text[:256] }}
+                {% set later_condition = condition_words.get(rest_of_today.condition, rest_of_today.condition | replace('-', ' ')) %}
+                {# how it feels reads as one sentence about the air, not two readings bolted together:
+                   the humidity word sits alongside the temperature word rather than trailing it with a
+                   percentage, which the dashboards carry anyway. The word is dropped entirely if the
+                   perception is unknown, rather than leaving a dangling "and" #}
+                {% set humidity_phrase = humidity_phrases.get(humidity_state, '') %}
+                {# "and" only holds when both words pull the same way; one pleasant and one not needs
+                   "but" ("cold but comfortable"), and two words that agree outright ("comfortable and
+                   comfortable") drop the humidity half #}
+                {% if humidity_phrase == heat_label | lower %}
+                  {% set humidity_clause = '' %}
                 {% else %}
-                  {{ text }}
+                  {% set conjunction = 'and' if (heat_state in pleasant_heat) == (humidity_state in pleasant_humidity) else 'but' %}
+                  {% set humidity_clause = ' ' ~ conjunction ~ ' ' ~ humidity_phrase if humidity_phrase else '' %}
                 {% endif %}
+                {% set feel_clause = "It's " ~ (heat_label | lower) ~ humidity_clause ~ ' at ' ~ current_temp ~ '°C' %}
+                {# fog_conditions is inferred from dew point spread + wind + moisture, not observed directly,
+                   and it's real-time only - there's no forecast for onset or when it would lift.
+                   The brief always opens with how it feels outside; confirmed fog qualifies that sentence
+                   rather than displacing it, while fog that has only just crossed the bar drops to the
+                   trailing extras below. Under the bar nothing is said at all - that band is the
+                   merely-dewy one a calm night produces, where a fog warning is noise #}
+                {# rain qualifies the opening sentence the same way; the fog sensor is gated off while
+                   it's recently been raining, so the two never meet #}
+                {# wind belongs in the opening sentence rather than trailing it as one of its own:
+                   two sentences each ending in "now" read as a single thought cut in half. It carries
+                   an article here, the way the afternoon clause does #}
+                {% if wind_state == 'calm' %}
+                  {% set wind_phrase = 'calm' %}
+                {% else %}
+                  {% set descriptor = (wind_phrases[wind_state] | lower)
+                                      ~ (' from the ' ~ wind_dir if wind_dir else '')
+                                      ~ ' (' ~ wind_speed ~ ')' %}
+                  {% set wind_phrase = ('an ' if descriptor[0] in 'aeiou' else 'a ') ~ descriptor %}
+                {% endif %}
+                {# rain and fog join the same list, never both at once - the fog sensor is gated off
+                   while it's recently been raining #}
+                {% if raining_now %}
+                  {% set with_phrases = [rain_now_state | replace('no_rain', 'light') ~ ' rain', wind_phrase] %}
+                {% elif fog_chance == 'present' %}
+                  {% set with_phrases = ['fog', wind_phrase] %}
+                {% else %}
+                  {% set with_phrases = [wind_phrase] %}
+                {% endif %}
+                {# "with calm" doesn't stand up on its own the way "with a light breeze" does, so a
+                   calm morning with nothing else to report joins on "and" instead #}
+                {% if wind_state == 'calm' and with_phrases | length == 1 %}
+                  {% set now_clause = feel_clause ~ ' and calm.' %}
+                {% else %}
+                  {% set now_clause = feel_clause ~ ' with ' ~ (with_phrases | join(' and ')) ~ '.' %}
+                {% endif %}
+                {# UV qualifies the sky rather than the high - a cool clear day burns - so it rides in
+                   the condition's bracket, joining the mm there when there's rain to report. With no
+                   condition to carry it, the high is the only host left #}
+                {% set uv_item = [uv_later ~ ' UV'] if uv_later else [] %}
+                {% set wet_paren = ' (' ~ ([rest_of_today.mm ~ ' mm'] + uv_item) | join(', ') ~ ')' %}
+                {% set dry_paren = ' (' ~ (uv_item | join) ~ ')' if uv_item else '' %}
+                {# the condition is only wet when a wet hour is still to come, so the condition word
+                   carries how heavy it is ("Heavy rain expected around 09:00") #}
+                {# rain the station is measuring now that the forecast carries into the next hour
+                   continues rather than starts #}
+                {% set next_hour = (now() + timedelta(hours=1)).strftime('%H:00') %}
+                {% if raining_now and rest_of_today.onset == next_hour %}
+                  {% set later_clause = (later_condition | capitalize) ~ ' expected to continue' ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
+                {# rain now with a forecast lull before the next wet hour - the next spell is more
+                   of it, not a fresh start #}
+                {% elif raining_now and rest_of_today.onset %}
+                  {% set later_clause = 'More ' ~ later_condition ~ ' expected around ' ~ rest_of_today.onset ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
+                {% elif rest_of_today.onset %}
+                  {% set later_clause = (later_condition | capitalize) ~ ' expected around ' ~ rest_of_today.onset ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
+                {% elif rest_of_today.mm > 0 %}
+                  {# rain still to come but too thin for the forecast to call any hour wet, so
+                     "Partly cloudy" alone wouldn't imply it - it needs saying out loud #}
+                  {% set later_clause = (later_condition | capitalize) ~ ' with some rain' ~ wet_paren ~ ', high of ' ~ today_high ~ '°C' %}
+                {# below that, no time or amount: a trace supports neither #}
+                {% elif rest_of_today.possible %}
+                  {% set chance = 'an outside chance of ' ~ ('more ' if raining_now else '') ~ 'rain' %}
+                  {% if rest_of_today.condition %}
+                    {% set later_clause = (later_condition | capitalize) ~ ' later with ' ~ chance ~ dry_paren ~ ', high of ' ~ today_high ~ '°C' %}
+                  {% else %}
+                    {% set later_clause = 'High of ' ~ today_high ~ '°C with ' ~ chance ~ dry_paren %}
+                  {% endif %}
+                {% elif rest_of_today.condition %}
+                  {% set later_clause = (later_condition | capitalize) ~ ' later' ~ dry_paren ~ ', high of ' ~ today_high ~ '°C' %}
+                {% else %}
+                  {% set later_clause = 'High of ' ~ today_high ~ '°C' ~ dry_paren %}
+                {% endif %}
+                {# the brief reads as two blocks: everything measured right now, then everything
+                   forecast for the rest of today. Fog and pressure are current readings and
+                   belong with the opening sentence, not stranded behind the forecast #}
+                {% set now_extras = [] %}
+                {% if fog_chance == 'possible' %}
+                  {% set now_extras = now_extras + ['Fog possible.'] %}
+                {% endif %}
+                {% if pressure_state in ['rising_rapidly', 'falling_rapidly'] %}
+                  {% set now_extras = now_extras + ['Pressure ' ~ (pressure_label | lower) ~ '.'] %}
+                {% endif %}
+                {# the afternoon wind closes the forecast sentence rather than taking one of its own:
+                   the brief is one sentence for now and one for later, with only the optional
+                   heads-ups between them. Always stated whenever the window still has hours in it,
+                   including for a quiet day: "no news" would be indistinguishable from a missing
+                   forecast, and knowing the afternoon stays light is itself worth confirming #}
+                {% if afternoon_wind.speed is not none %}
+                  {# mirrors the now clause above, where a direction is meaningless for calm #}
+                  {% if afternoon_wind_state == 'calm' %}
+                    {% set afternoon_phrase = ', calm this afternoon' %}
+                  {% else %}
+                    {% set descriptor = (wind_phrases[afternoon_wind_state] | lower)
+                                        ~ (' from the ' ~ afternoon_wind_dir if afternoon_wind_dir else '')
+                                        ~ ' (' ~ afternoon_wind_speed ~ ')' %}
+                    {# 'extreme storm' is the one phrase in the table that opens on a vowel #}
+                    {# "and", not "with": the forecast sentence may already carry a "with some rain" #}
+                    {% set afternoon_phrase = ', and ' ~ ('an ' if descriptor[0] in 'aeiou' else 'a ')
+                                              ~ descriptor ~ ' this afternoon' %}
+                  {% endif %}
+                {% else %}
+                  {% set afternoon_phrase = '' %}
+                {% endif %}
+                {{ ([now_clause] + now_extras + [later_clause ~ afternoon_phrase ~ '.']) | join(' ') }}
               data:
                 url: homeassistant://navigate/lovelace-main/environment
                 group: "environment"
+      # the same readings written up by claude. a failed call only skips this notification
+      - if:
+          - condition: template
+            value_template: "{{ send_claude_brief }}"
+        then:
+          - service: ai_task.generate_data
+            continue_on_error: true
+            data:
+              task_name: "morning weather brief"
+              entity_id: ai_task.claude_sonnet
+              # literal, so the data keeps one item per line
+              instructions: |-
+                Write this morning's weather brief for someone in Cape Town, as a phone
+                notification. Decide what matters most about today and lead with it; leave out
+                what doesn't matter. Always touch on temperature, humidity, wind and the sky.
+                Weather only, no advice.
+
+                Style: plain prose, no markdown or greeting, under 250 characters. Qualitative
+                words over percentages; °C, km/h and the 24-hour clock. Directions in lowercase
+                ("from the west"). Keep the wind, sky and rain words given below, as the
+                dashboards use them too.
+
+                About the data:
+                - the weather station is sheltered and reads well under the forecast for
+                  sustained wind, so the two speeds aren't comparable
+                - the forecast labels an hour rain even for a trace; we don't count an hour under
+                  0.1 mm as wet in any way that matters
+                - a separate notification fires when UV crosses into moderate and very high
+
+                Right now (measured):
+                {#- claude uses the terms we use on the dashboards #}
+                - temperature: {{ current_temp }}°C, feels {{ heat_label | lower }}
+                - humidity: {{ humidity_phrases.get(humidity_state, humidity_state) }}
+                - wind: {{ wind_phrases[wind_state] | lower }}, {{ wind_speed }}{{ ' from the ' ~ wind_dir if wind_dir and wind_state != 'calm' }}
+                - raining: {{ rain_now_state | replace('no_rain', 'light') ~ ' rain' if raining_now else 'no' }}
+                - fog: {{ {'present': 'yes', 'possible': 'possible'}.get(fog_chance, 'no') }}
+                - pressure: {{ pressure_label | lower }}
+                - rain yesterday: {{ states('sensor.weather_forecast_precipitation_yesterday') | float(0) }} mm
+
+                Forecast for the rest of today:
+                - high: {{ today_high }}°C
+                - UV peak: {{ rest_of_today.uv_peak }} ({{ uv_later or 'low' }})
+                - rain: {{ rest_of_today.mm }} mm in all{{ ', first hour of 0.1 mm or more at ' ~ rest_of_today.onset if rest_of_today.onset }}
+                {%- if afternoon_wind.speed is not none %}
+                - windiest hour between noon and sunset: {{ wind_phrases[afternoon_wind_state] | lower }},
+                  {{ afternoon_wind_speed }}{{ ' from the ' ~ afternoon_wind_dir if afternoon_wind_dir and afternoon_wind_state != 'calm' }}
+                {%- endif %}
+                - hourly:
+                {#- we don't need the full 48 hours, and times are converted to local so the
+                    model can't get the conversion wrong #}
+                {% for f in hourly['weather.openweathermap']['forecast'] %}
+                {%- set dt = f.datetime | as_datetime | as_local %}
+                {%- if dt.date() == now().date() and dt > now() %}
+                  - {{ dt.strftime('%H:%M') }}: {{ condition_words.get(f.condition, f.condition | replace('-', ' ')) }},
+                    {{ f.temperature | round(0) }}°C, {{ f.precipitation | float(0) }} mm rain
+                    ({{ f.precipitation_probability | int(0) }}% chance), wind {{ f.wind_speed | float(0) | round(0) }} km/h
+                    from {{ f.wind_bearing | float(0) | round(0) }}°, humidity {{ f.humidity }}%
+                {%- endif %}
+                {% endfor %}
+            response_variable: ai_brief
+          - if:
+              - condition: template
+                value_template: "{{ ai_brief is defined and ai_brief.data is string and ai_brief.data | trim | length > 0 }}"
+            then:
+              - service: notify.mobile_app_ceres
+                data:
+                  title: "🌤️ Weather Brief"
+                  # ios push cuts the message at 256 characters, mid-word - so an overlong brief drops
+                  # whole sentences to fit instead
+                  message: >-
+                    {% set text = ai_brief.data | trim %}
+                    {% if text | length > 256 %}
+                      {% set end = text[:257].rfind('. ') %}
+                      {{ text[:end + 1] if end > 0 else text[:256] }}
+                    {% else %}
+                      {{ text }}
+                    {% endif %}
+                  data:
+                    url: homeassistant://navigate/lovelace-main/environment
+                    group: "environment"

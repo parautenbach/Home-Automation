@@ -158,8 +158,8 @@ template:
           current_version: >-
             {{ states('sensor.current_version') }}
 
-  - trigger:
-    - platform: time_pattern
+  - triggers:
+    - trigger: time_pattern
       minutes: "/1"
     sensor:
       # https://community.home-assistant.io/t/sensor-unavailable-offline-detection/147618
@@ -186,8 +186,8 @@ template:
             {% set get_entities_by_state_fn = get_entities_by_state | as_function %}
             {{ get_entities_by_state_fn(['none']) }}
 
-  - trigger:
-    - platform: time_pattern
+  - triggers:
+    - trigger: time_pattern
       minutes: "/1"
     sensor:
       - name: Disabled Automations
@@ -197,8 +197,8 @@ template:
         attributes:
           automations: "{{ states.automation | selectattr('state', 'eq', 'off') | map(attribute='attributes.friendly_name') | sort | list }}"
 
-  - trigger:
-    - platform: time_pattern
+  - triggers:
+    - trigger: time_pattern
       minutes: "/1"
     sensor:
       - name: Faulty Automations
@@ -208,8 +208,8 @@ template:
         attributes:
           automations: "{{ states.automation | selectattr('state', 'eq', 'unavailable') | map(attribute='attributes.friendly_name') | sort | list }}"
 
-  - trigger:
-    - platform: time_pattern
+  - triggers:
+    - trigger: time_pattern
       minutes: "/1"
     sensor:
       # https://community.home-assistant.io/t/trigger-an-automation-based-on-a-groups-individual-entity-state-change/383560/2
@@ -232,8 +232,8 @@ template:
           {{ flat_batteries | count }}
 
   # https://community.home-assistant.io/t/how-to-automation-for-historical-log-for-all-notifications-and-dashboard-card/883156
-  - trigger:
-      - platform: event
+  - triggers:
+      - trigger: event
         event_type: call_service
         event_data:
           domain: notify
@@ -286,7 +286,7 @@ template:
       # automations use, while notify.persistent_notification is domain notify.
       # never give this template an action that creates a persistent
       # notification: it would retrigger itself
-      - platform: event
+      - trigger: event
         event_type: call_service
         event_data:
           domain: persistent_notification
@@ -294,7 +294,7 @@ template:
         # variables are scoped per trigger, so the same set is aliased here
         # rather than duplicated
         variables: *notification_variables
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ notification_message not in ['request_location_update', 'clear_notification'] }}"
       # live activities are a status display, not a notification, and each update is a call
@@ -331,18 +331,18 @@ template:
   # "<model> Calls Today" or "<task name> Calls Today" (i.e. sensor.<slug>_calls_today),
   # and falls through to the matching other ... calls today sensor without one.
   # every trigger renders every sensor, so each adds 1 only for a call that is its own
-  - trigger:
+  - triggers:
       # start and reload set a new sensor to 0 instead of unknown, and otherwise
       # keep the restored count
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-      - platform: event
+      - trigger: event
         event_type: event_template_reloaded
       # starts the day's count; statistics take the drop to 0 as a reset
-      - platform: time
+      - trigger: time
         id: midnight
         at: "00:00:00"
-      - platform: event
+      - trigger: event
         id: call
         event_type: call_service
         event_data:
@@ -519,7 +519,7 @@ shell_command:
 script:
   noop:
     sequence:
-      - service: shell_command.noop
+      - action: shell_command.noop
   shutdown_remote_host:
     description: "Shut down a remote host via SSH"
     # assumes ssh keys and a config map is set up
@@ -535,19 +535,19 @@ script:
     sequence:
       - condition: template
         value_template: "{{ is_state('binary_sensor.' ~ host, 'on') }}"
-      - service: shell_command.shudown_remote_host
+      - action: shell_command.shudown_remote_host
         data:
           host: "{{ host }}"
       - delay:
           seconds: 5
-      - service: homeassistant.update_entity
+      - action: homeassistant.update_entity
         target:
           entity_id: "binary_sensor.{{ host }}"
       - wait_template: "{{ is_state('binary_sensor.' ~ host, 'off') }}"
         timeout:
           minutes: 1
         continue_on_timeout: true
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: System
           # https://community.home-assistant.io/t/work-with-triggered-by-in-automations/400352/8
@@ -566,28 +566,28 @@ script:
     mode: single
     sequence:
       - parallel:
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.shutdown_remote_host
             data:
               variables:
                 name: Thor
                 host: thor
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.shutdown_remote_host
             data:
               variables:
                 name: CCTV
                 host: cctv
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.shutdown_remote_host
             data:
               variables:
                 name: Rasplex
                 host: rasplex
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.shutdown_remote_host
             data:
@@ -601,59 +601,59 @@ script:
     description: "Backup Home Assistant"
     mode: single
     sequence:
-      - service: shell_command.make_backup
-      - service: homeassistant.update_entity
+      - action: shell_command.make_backup
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.home_assistant
 
 automation:
   - alias: "Set Light Theme"
     id: "b2139218-ae45-4fc5-a049-1a9692bc387e"
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
-      - platform: sun
+      - trigger: sun
         event: sunrise
         # 30 min after sunrise
         offset: "00:30:00"
     # condition needed for the start trigger
-    condition:
+    conditions:
       - condition: sun
         after: sunrise
-    action:
-      service: frontend.set_theme
+    actions:
+      action: frontend.set_theme
       data:
         name: custom-light-mode
 
   - alias: "Set Dark Theme"
     id: "2a26deed-9071-4eb4-80b7-d014dfe98def"
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
-      - platform: sun
+      - trigger: sun
         event: sunset
         # 30 min after sunset
         offset: "00:30:00"
     # condition needed for the start trigger
-    condition:
+    conditions:
       - condition: sun
         after: sunset
-    action:
-      service: frontend.set_theme
+    actions:
+      action: frontend.set_theme
       data:
         name: slate
 
   - alias: "Check Disk Space on the Home Assistant Server"
     id: "e955e738-4162-486e-a915-d30b5952d238"
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         hours: "/1"
-    condition:
+    conditions:
       - condition: numeric_state
         entity_id: sensor.disk_use_percent
         above: 89
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           message: "Server disk usage is {{ states('sensor.disk_use_percent') }}%!"
@@ -663,12 +663,12 @@ automation:
 
   - alias: "Notify When Clickatell Balance Is Low"
     id: "09c6cd35-3d4b-4931-bef4-20eaa882a5b1"
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.clickatell_balance
         below: 10
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           message: "Clickatell SMS balance is low: R{{ '%.2f' | format(states('sensor.clickatell_balance') | float) }}."
@@ -685,24 +685,24 @@ automation:
   - alias: "Store When Home Assistant Shuts Down"
     id: "aaebbd5f-3f68-44da-b73e-70c71a2e3211"
     initial_state: true
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: shutdown
     mode: single
-    action:
-      - service: input_datetime.set_datetime
+    actions:
+      - action: input_datetime.set_datetime
         target:
           entity_id: input_datetime.home_assistant_shut_down_time
         data:
           timestamp: "{{ now().timestamp() }}"
-      - service: input_boolean.turn_on
+      - action: input_boolean.turn_on
         entity_id: input_boolean.home_assistant_shut_down_cleanly
 
   - alias: "Notify When Home Assistant Started"
     id: "c18685fe-afb2-4890-a363-e4c4135127db"
     initial_state: true
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
     mode: single
     variables:
@@ -715,14 +715,14 @@ automation:
         {% set started = now().timestamp() %}
         {% set stopped = state_attr('input_datetime.home_assistant_shut_down_time', 'timestamp') | float(started) %}
         {{ (started - stopped) | int }}
-    action:
+    actions:
       # first, so a failed notification can't leave a flag on for the next start to read as
       # a clean stop or a power failure. the variables above are already rendered
-      - service: input_boolean.turn_off
+      - action: input_boolean.turn_off
         entity_id:
           - input_boolean.home_assistant_shut_down_cleanly
           - input_boolean.server_shut_down_automatically
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "{{ '✅' if shut_down_cleanly else '⚠️' }} System"
           message: >-
@@ -741,14 +741,14 @@ automation:
   - alias: "Notify If Server Load High"
     id: "720ef41c-589a-4b16-9223-6e49d362e721"
     initial_state: true
-    trigger:
-      platform: numeric_state
+    triggers:
+      trigger: numeric_state
       entity_id: sensor.load_15m
       above: 1
       for:
         minutes: 15
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           # https://community.home-assistant.io/t/convert-trigger-for-into-a-relative-age/196979
@@ -760,12 +760,12 @@ automation:
   - alias: "Notify If Server Memory Usage High"
     id: "5bc47b01-199c-4f97-bf2e-b3661380fcc6"
     initial_state: true
-    trigger:
-      platform: numeric_state
+    triggers:
+      trigger: numeric_state
       entity_id: sensor.memory_use_percent
       above: 90
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           message: "The server's memory usage is high ({{ states('sensor.memory_use_percent') }}%)."
@@ -775,37 +775,37 @@ automation:
 
   - alias: "Backup Home Assistant"
     id: "57461782-62af-4987-a6ce-46f602fcc417"
-    trigger:
-      platform: time
+    triggers:
+      trigger: time
       at:
         - "02:05:00"
-    condition:
+    conditions:
       - condition: time
         weekday:
           - wed
           - sun
-    action:
+    actions:
       # https://www.home-assistant.io/integrations/script/#waiting-for-script-to-complete
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.make_backup
 
   # backup script: https://gist.github.com/riemers/041c6a386a2eab95c55ba3ccaa10e7b0
   - alias: "Notify If No Recent Backup"
     id: "1069834c-2087-48a9-9015-e9a4a86262d9"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.no_recent_backup
         to: "on"
       # backup check in case there was a restart and the state didn't change
-      - platform: time
+      - trigger: time
         at: "09:00:00"
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.no_recent_backup
         state: "on"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           # https://community.home-assistant.io/t/duplicate-ios-companion-app-notifications/406161
@@ -816,20 +816,20 @@ automation:
 
   - alias: "Notify If No Recent DB Backup"
     id: "17381020-8a14-4c08-a4d9-9022864619f3"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.no_recent_db_backup
         to: "on"
       # backup check in case there was a restart and the state didn't change
-      - platform: time
+      - trigger: time
         at: "09:00:00"
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.no_recent_db_backup
         state: "on"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           message: "No recent DB backup found."
@@ -839,17 +839,17 @@ automation:
 
   - alias: "Notify If New Backup Found"
     id: "f5382369-7a98-4cc0-bd63-ecf1c6e6f288"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.last_backup
     mode: single
-    condition:
+    conditions:
       condition: template
       value_template: >-
         {% set last_backup = states('sensor.last_backup') | as_datetime %}
         {{ ((utcnow() - last_backup).seconds) < 60 }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "💾 System"
           message: "A new Home Assistant backup was made."
@@ -860,11 +860,11 @@ automation:
   - alias: "Low Server Battery"
     id: "cc72f00c-96e6-49eb-84f3-c72b09f49f7f"
     initial_state: true
-    trigger:
-      - platform: template
+    triggers:
+      - trigger: template
         value_template: "{{ states('sensor.home_assistant_server_battery') | int <= 10 }}"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🪫 System"
           message: "Server battery is running low!"
@@ -883,16 +883,16 @@ automation:
   - alias: "Update Server Power Status"
     id: "3b2aed6b-5894-4339-acec-19e4e8ce97c7"
     initial_state: true
-    trigger:
-      - platform: webhook
+    triggers:
+      - trigger: webhook
         webhook_id: server_power_connected
         local_only: true
         allowed_methods:
           - POST
     mode: queued
-    action:
+    actions:
       # sensor definition: platform: linux_battery
-      - service: homeassistant.update_entity
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.home_assistant_server_battery
 
@@ -901,16 +901,16 @@ automation:
     initial_state: true
     variables:
       timeout: 90
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.home_assistant_server_battery_status
         to: "Discharging"
     mode: single
-    action:
-      - service: homeassistant.update_entity
+    actions:
+      - action: homeassistant.update_entity
         target:
           entity_id: binary_sensor.electricity_feed
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⛔️ System"
           message: "Server will shut down in {{ timeout }} sec."
@@ -924,7 +924,7 @@ automation:
       - if:
           - "{{ wait.completed }}"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⚠️ System"
               message: "Server shutdown cancelled: Power was restored."
@@ -932,12 +932,12 @@ automation:
                 group: "system-general"
                 url: homeassistant://navigate/lovelace-system/devices
         else:
-          - service: input_boolean.turn_on
+          - action: input_boolean.turn_on
             entity_id: input_boolean.server_shut_down_automatically
-          - service: homeassistant.update_entity
+          - action: homeassistant.update_entity
             target:
               entity_id: binary_sensor.electricity_feed
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⛔️ System"
               message: "Server shutting down."
@@ -946,7 +946,7 @@ automation:
                 url: homeassistant://navigate/lovelace-system/devices
           - delay:
               seconds: 5
-          - service: shell_command.shutdown_server
+          - action: shell_command.shutdown_server
 
   # polling should be turned off for this sql sensor (via the ui)
   # https://github.com/home-assistant/core/issues/71563
@@ -956,23 +956,23 @@ automation:
   - alias: "Update DB Size"
     id: "7219415c-c1e4-40dd-a429-2f4eccc7da76"
     initial_state: true
-    trigger:
-      platform: time_pattern
+    triggers:
+      trigger: time_pattern
       hours: "/3"
-    action:
-      - service: homeassistant.update_entity
+    actions:
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.db_size
 
   - alias: "Notify If Some Automations Are Faulty"
     id: "39b68747-7edd-4b32-ad9e-b15c89a5565a"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.faulty_automations
         above: 0
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Automations"
           message: >-

@@ -147,7 +147,7 @@ template:
               valid_code: !secret alarm_code
           - if: "{{ code != valid_code }}"
             then:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   message: "Rejected arm (stay) for the home alarm: invalid code."
                   level: warning
@@ -158,7 +158,7 @@ template:
           - event: alarm_arm_requested
             event_data:
               mode: "home"
-          - service: alarm_control_panel.alarm_arm_home
+          - action: alarm_control_panel.alarm_arm_home
             target:
               entity_id: alarm_control_panel.home_area_01_home
         arm_away:
@@ -166,7 +166,7 @@ template:
               valid_code: !secret alarm_code
           - if: "{{ code != valid_code }}"
             then:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   message: "Rejected arm (away) for the home alarm: invalid code."
                   level: warning
@@ -176,7 +176,7 @@ template:
           - event: alarm_arm_requested
             event_data:
               mode: "away"
-          - service: alarm_control_panel.alarm_arm_away
+          - action: alarm_control_panel.alarm_arm_away
             target:
               entity_id: alarm_control_panel.home_area_01_home
         disarm:
@@ -184,14 +184,14 @@ template:
               valid_code: !secret alarm_code
           - if: "{{ code != valid_code }}"
             then:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   message: "Rejected disarm for the home alarm: invalid code."
                   level: warning
                   logger: "homeassistant.components.olarm"
               - stop: "Invalid code."
                 error: true
-          - service: alarm_control_panel.alarm_disarm
+          - action: alarm_control_panel.alarm_disarm
             target:
               entity_id: alarm_control_panel.home_area_01_home
       - name: "Flatlet"
@@ -207,14 +207,14 @@ template:
               valid_code: !secret alarm_code
           - if: "{{ code != valid_code }}"
             then:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   message: "Rejected arm for the flatlet alarm: invalid code."
                   level: warning
                   logger: "homeassistant.components.olarm"
               - stop: "Invalid code."
                 error: true
-          - service: alarm_control_panel.alarm_arm_away
+          - action: alarm_control_panel.alarm_arm_away
             target:
               entity_id: alarm_control_panel.home_area_02_flatlet
         disarm:
@@ -222,14 +222,14 @@ template:
               valid_code: !secret alarm_code
           - if: "{{ code != valid_code }}"
             then:
-              - service: system_log.write
+              - action: system_log.write
                 data:
                   message: "Rejected disarm for the flatlet alarm: invalid code."
                   level: warning
                   logger: "homeassistant.components.olarm"
               - stop: "Invalid code."
                 error: true
-          - service: alarm_control_panel.alarm_disarm
+          - action: alarm_control_panel.alarm_disarm
             target:
               entity_id: alarm_control_panel.home_area_02_flatlet
 
@@ -248,11 +248,11 @@ template:
         icon: mdi:door
         state: "{{ is_state('binary_sensor.home_zone_001_bypass_front_door', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_001_bypass_front_door
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_001_unbypass_front_door
       - name: "Foyer Bypass"
@@ -260,11 +260,11 @@ template:
         icon: mdi:coat-rack
         state: "{{ is_state('binary_sensor.home_zone_003_bypass_foyer', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_003_bypass_foyer
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_003_unbypass_foyer
       - name: "Living Area Bypass"
@@ -272,11 +272,11 @@ template:
         icon: mdi:sofa-outline
         state: "{{ is_state('binary_sensor.home_zone_004_bypass_living_area', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_004_bypass_living_area
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_004_unbypass_living_area
       - name: "Braai Room Bypass"
@@ -284,11 +284,11 @@ template:
         icon: mdi:gas-burner
         state: "{{ is_state('binary_sensor.home_zone_005_bypass_braai_room', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_005_bypass_braai_room
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_005_unbypass_braai_room
       - name: "Kitchen Bypass"
@@ -296,11 +296,11 @@ template:
         icon: mdi:countertop-outline
         state: "{{ is_state('binary_sensor.home_zone_006_bypass_kitchen', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_006_bypass_kitchen
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_006_unbypass_kitchen
       - name: "Kitchen Door Bypass"
@@ -308,11 +308,11 @@ template:
         icon: mdi:door
         state: "{{ is_state('binary_sensor.home_zone_007_bypass_kitchen_door', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_007_bypass_kitchen_door
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_007_unbypass_kitchen_door
       - name: "Bedroom Bypass"
@@ -320,11 +320,11 @@ template:
         icon: mdi:bed-single-outline
         state: "{{ is_state('binary_sensor.home_zone_008_bypass_bedroom', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_008_bypass_bedroom
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_008_unbypass_bedroom
       - name: "Guest Room Bypass"
@@ -332,11 +332,11 @@ template:
         icon: mdi:bed-king-outline
         state: "{{ is_state('binary_sensor.home_zone_009_bypass_guest_room', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_009_bypass_guest_room
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_009_unbypass_guest_room
       - name: "Main Bedroom Bypass"
@@ -344,11 +344,11 @@ template:
         icon: mdi:bed-king-outline
         state: "{{ is_state('binary_sensor.home_zone_010_bypass_main_bedroom', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_010_bypass_main_bedroom
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_010_unbypass_main_bedroom
       - name: "Backyard Bypass"
@@ -356,11 +356,11 @@ template:
         icon: mdi:grass
         state: "{{ is_state('binary_sensor.home_zone_013_bypass_backyard', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_013_bypass_backyard
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_013_unbypass_backyard
       - name: "Garage PIR Bypass"
@@ -368,11 +368,11 @@ template:
         icon: mdi:garage-variant
         state: "{{ is_state('binary_sensor.home_zone_017_bypass_garage', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_017_bypass_garage
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_017_unbypass_garage
       - name: "Flatlet Bypass"
@@ -380,11 +380,11 @@ template:
         icon: mdi:bed-outline
         state: "{{ is_state('binary_sensor.home_zone_018_bypass_flatlet', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_018_bypass_flatlet
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_018_unbypass_flatlet
       - name: "Music Room Door Bypass"
@@ -392,11 +392,11 @@ template:
         icon: mdi:door
         state: "{{ is_state('binary_sensor.home_zone_019_bypass_music_room_door', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_019_bypass_music_room_door
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_019_unbypass_music_room_door
       - name: "Braai Room Door Bypass"
@@ -404,11 +404,11 @@ template:
         icon: mdi:door
         state: "{{ is_state('binary_sensor.home_zone_020_bypass_braai_room_door', 'on') }}"
         turn_on:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_020_bypass_braai_room_door
         turn_off:
-          service: button.press
+          action: button.press
           target:
             entity_id: button.home_zone_020_unbypass_braai_room_door
 
@@ -426,8 +426,8 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - alarm_control_panel.home
           - alarm_control_panel.flatlet
@@ -435,7 +435,7 @@ automation:
     # a panic can trigger both partitions near-simultaneously; the default single
     # mode would silently drop the second notification
     mode: queued
-    action:
+    actions:
       - variables:
           area: "{{ trigger.entity_id | replace('alarm_control_panel.', '') }}"
           # zone_in_alarm is an attribute of the integration's own panel; our template
@@ -447,7 +447,7 @@ automation:
           message: >-
             The {{ area }} alarm has been triggered at {{ now().strftime('%H:%M') }}!
             {%- if zone_in_alarm not in [none, 'None', ''] %} Zone: {{ zone_in_alarm }}.{% endif %}
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🚨 Security"
           # todo: specialise alert according to a panic, fire, medical alarm
@@ -483,7 +483,7 @@ automation:
       # the tenant's business, same rule as in "Alarm State Changed"
       - condition: template
         value_template: "{{ area == 'flatlet' }}"
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.notify_tenant
         data:
@@ -495,12 +495,12 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.pieter_present
         to: "off"
     mode: single
-    action:
+    actions:
       - wait_template: "{{ is_state('binary_sensor.anybody_home', 'off') }}"
         timeout: "00:02:00"
         continue_on_timeout: false
@@ -510,7 +510,7 @@ automation:
       # ios can neither replace nor group critical notifications, so an unactioned prompt
       # on this tag would stack underneath this one instead of being replaced by it
       # https://companion.home-assistant.io/docs/notifications/notifications-basic
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -537,7 +537,7 @@ automation:
             {%- else -%}
               {{ [] }}
             {%- endif -%}
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔒 Security"
           message: >-
@@ -580,14 +580,14 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.pieter_present
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: not
         conditions:
           - condition: state
@@ -604,11 +604,11 @@ automation:
       #     - condition: state
       #       entity_id: switch.alarm_bypass_garage_pir
       #       state: "off"
-    action:
+    actions:
       # clear any unactioned arm prompt first: it shares this tag, and ios can neither
       # replace nor group critical notifications. the 30 sec delay below doubles as the
       # gap the clear needs, and the if after it re-checks state
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -621,7 +621,7 @@ automation:
           seconds: 30
       - if: "{{ not is_state('alarm_control_panel.home', 'disarmed') }}"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "🔒 Security"
               message: >-
@@ -656,12 +656,12 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: alarm_arm_requested
     # a retry restarts the wait
     mode: restart
-    action:
+    actions:
       - wait_template: "{{ is_state('alarm_control_panel.home', 'armed_' ~ trigger.event.data.mode) }}"
         timeout: "00:00:30"
         continue_on_timeout: true
@@ -684,7 +684,7 @@ automation:
                   'destructive': true} }}
             {%- endif -%}
       # same tag as the arm prompts, so a later successful arm clears this too
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -694,7 +694,7 @@ automation:
       - condition: template
         value_template: "{{ not is_state('alarm_control_panel.home', 'armed_' ~ mode) }}"
       # a stay arm is for when we're inside, so the doors get closed, not bypassed
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⛔️ Security"
           message: >-
@@ -731,16 +731,16 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: alarm_control_panel.home
         to: "triggered"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.nighttime
         state: "on"
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id:
             - light.yard_group
@@ -750,22 +750,22 @@ automation:
     trace:
       stored_traces: 20
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.workday_alarm_arm_reminder
         id: "workday"
-      - platform: time
+      - trigger: time
         at: input_datetime.non_workday_alarm_arm_reminder
         id: "non_workday"
-      - platform: state
+      - trigger: state
         entity_id: sensor.ceres_battery_state
         from: 'Not Charging'  # Can be to Charging or Full
         id: "phone_plugged_in"
-      - platform: state
+      - trigger: state
         entity_id: light.living_room_lamp
         to: "off"
         id: "lamp_off"
-      - platform: state
+      - trigger: state
         entity_id:
           - binary_sensor.pieter_present
         to: "on"
@@ -775,7 +775,7 @@ automation:
         for:
           minutes: 5
         id: "arrived_home"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {# this code only works if the workday and non-workday times differ; the trigger is ambiguous if they are the same #}
@@ -798,11 +798,11 @@ automation:
       # - condition: template
       #   value_template: >-
       #     {{ (trigger.id == 'weekdays' and is_state('binary_sensor.workday_tomorrow', 'on')) or trigger.id == 'weekends' }}
-    action:
+    actions:
       # this can re-ask several times in an evening (phone plugged in, lamp off, arriving
       # home), and ios can neither replace nor group critical notifications, so clear the
       # previous ask rather than stacking another one on the same tag
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -813,7 +813,7 @@ automation:
       - condition: state
         entity_id: alarm_control_panel.home
         state: "disarmed"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔒 Security"
           message: >-
@@ -856,13 +856,13 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ALERT_SECURITY_COMPANY
     mode: single
-    action:
+    actions:
       # a panic on an already-triggered panel adds nothing: the control room has the
       # signal. say so rather than no-op, or the tap looks broken.
       - if:
@@ -875,7 +875,7 @@ automation:
                 entity_id: alarm_control_panel.flatlet
                 state: "triggered"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "🚨 Security"
               message: >-
@@ -885,7 +885,7 @@ automation:
                 group: "home-security"
                 url: homeassistant://navigate/lovelace-main/security
           - stop: "The alarm is already triggered."
-      - service: button.press
+      - action: button.press
         target:
           entity_id: button.home_user_panic
 
@@ -894,33 +894,33 @@ automation:
     trace:
       stored_traces: 20
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ARM_ALARM
         id: "arm_away"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ARM_STAY_ALARM
         id: "arm_home"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: DISARM_ALARM
         id: "disarm"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ARM_ALARM_BYPASS_GARAGE
         id: "arm_away_bypass_garage"
-      - platform: event
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ARM_ALARM_BYPASS_DOORS
         id: "arm_away_bypass_doors"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {% set new_state = trigger.id | replace('arm', 'armed') %}
@@ -931,10 +931,10 @@ automation:
             {% endif %}
           {% endfor %}
           {{ ns.is_mismatch }}
-    action:
+    actions:
       - if: "{{ trigger.id == 'arm_away_bypass_garage' }}"
         then:
-          - service: switch.turn_on
+          - action: switch.turn_on
             target:
               entity_id: switch.alarm_bypass_garage_pir
           # wait on the integration's own bypass sensor: it only turns on once the
@@ -946,7 +946,7 @@ automation:
             continue_on_timeout: true
           - if: "{{ not wait.completed }}"
             then:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⛔️ Security"
                   message: >-
@@ -977,7 +977,7 @@ automation:
                    | map(attribute='entity_id') | list }}
           - if: "{{ door_ids | count > 0 }}"
             then:
-              - service: button.press
+              - action: button.press
                 target:
                   entity_id: "{{ bypass_buttons }}"
               # counted against the doors, so a sensor that failed to match can't pass as confirmed
@@ -987,7 +987,7 @@ automation:
                 continue_on_timeout: true
               - if: "{{ not wait.completed }}"
                 then:
-                  - service: notify.mobile_app_ceres
+                  - action: notify.mobile_app_ceres
                     data:
                       title: "⛔️ Security"
                       message: >-
@@ -998,14 +998,14 @@ automation:
                   - stop: "Door bypass was not confirmed."
       # the template panels require a code, so pass it (the underlying olarm panels
       # don't, but nothing calls those directly)
-      - service: "alarm_control_panel.alarm_{{ trigger.id | regex_replace('_bypass_[A-Za-z0-9_]+$', '') }}"
+      - action: "alarm_control_panel.alarm_{{ trigger.id | regex_replace('_bypass_[A-Za-z0-9_]+$', '') }}"
         target:
           entity_id: "{{ trigger.event.data.action_data.entity_ids }}"
         data:
           code: !secret alarm_code
       - if: "{{ trigger.id[0:3] == 'arm'}}"
         then:
-          - service: light.turn_off
+          - action: light.turn_off
             target:
               entity_id:
                 - light.yard_group
@@ -1015,8 +1015,8 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - alarm_control_panel.home
           - alarm_control_panel.flatlet
@@ -1027,7 +1027,7 @@ automation:
     # both partitions can change state near-simultaneously (e.g. after a panic);
     # queued prevents the default single mode from dropping the second run
     mode: queued
-    condition:
+    conditions:
       # defensive: integration entities typically start as unknown after a restart
       # and can go unavailable on an mqtt reconnect; restoring to the actual state
       # is not a change worth notifying about. from_state is none for a newly
@@ -1036,7 +1036,7 @@ automation:
         value_template: >-
           {{ trigger.from_state is not none and
              trigger.from_state.state not in ['unknown', 'unavailable'] }}
-    action:
+    actions:
       # a state change from the integration is ground truth (it arrives after the
       # panel confirmed it via mqtt), regardless of whether it originated from ha,
       # the olarm app, the keypad or a remote – so this is pure notification logic.
@@ -1067,7 +1067,7 @@ automation:
         then:
           - if: "{{ area == 'flatlet' }}"
             then:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "🔒 Security"
                   message: "{{ message }}"
@@ -1082,7 +1082,7 @@ automation:
                     action_data:
                       entity_ids: "{{ [trigger.entity_id] }}"
             else:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "🔒 Security"
                   message: "{{ message }}"
@@ -1108,12 +1108,12 @@ automation:
                     action_data:
                       entity_ids: "{{ [trigger.entity_id] }}"
         else:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               message: "clear_notification"
               data:
                 tag: "arm-alarm-reminder"
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "🔒 Security"
               message: "{{ message }}"
@@ -1130,7 +1130,7 @@ automation:
                   entity_ids: "{{ [trigger.entity_id] }}"
       - condition: template
         value_template: "{{ area == 'flatlet' }}"
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.notify_tenant
         data:

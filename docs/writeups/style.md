@@ -14,7 +14,7 @@ Aphoristic says the same thing and stops:
 
 > The escalation has two countdowns, this 90 second one and a 3 minute one, and neither costs me the wait.
 
-Compression isn't the same as omission. Cut the padding, keep the thought. An aside that answers the objection a reader is about to raise earns its place:
+Compression isn't the same as omission. Cut the padding, keep the thought. An aside that answers the objection a reader is about to raise is worth keeping:
 
 > The restart situation may seem esoteric, but with a fire you could have a server restarting, so you want to give the escalation procedure every chance to succeed and complete.
 
@@ -27,6 +27,8 @@ Compression isn't the same as omission. Cut the padding, keep the thought. An as
 - Doubled qualifiers. "For now, given what the traces record, it only counts..." hedges twice before saying anything.
 - Triads for their own sake. Three parallel clauses sound like a conclusion whether or not one was reached.
 - Words that sound like a verdict and carry no measurement: crucial, robust, seamless, powerful, comprehensive.
+- Borrowed metaphors, where a plain verb was available. "It all hangs on one timer", "five automations arguing over it", "a rehearsal parts company with the real thing". Say what the thing does: there is one timer, five automations drive it, a rehearsal skips three steps. If the verb would do just as well in a match report, it isn't describing config.
+- Abstract nouns in a heading. "The shape of it" over a section about one timer and six exits tells the reader nothing. Name the subject: "How a countdown starts and ends".
 
 ## Mechanics
 

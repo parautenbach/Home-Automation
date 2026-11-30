@@ -997,8 +997,8 @@ automation:
           message: >-
             {%- set seen = state_attr('sensor.smoke_detectors_in_alarm', 'detectors') or [] -%}
             Expected {{ states('input_number.smoke_detectors_expected') | int(0) }} smoke detectors,
-            found {{ seen | count }}. Nothing will escalate for a detector that is no longer
-            counted. The ones still counted are:
+            but Home Assistant can only see {{ seen | count }}. No escalations for missing ones.
+            The ones still seen are:
             {%- for detector in seen %}
               - {{ state_attr(detector, 'friendly_name') | replace(' Smoke Detector', '') }}
             {%- endfor %}

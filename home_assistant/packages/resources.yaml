@@ -114,8 +114,8 @@ template:
           settle: 1
           tag: "inverter-battery-temperature"
           url: homeassistant://navigate/lovelace-main/resources
-  - trigger:
-      - platform: homeassistant
+  - triggers:
+      - trigger: homeassistant
         event: start
     sensor:
       - name: "Zero Power"
@@ -580,8 +580,8 @@ template:
           current_entity_id: >-
             {%- from 'resources.jinja' import get_current_entity_id -%}
             {{ get_current_entity_id('switch.grid_charge_point_') }}
-  - trigger:
-    - platform: time_pattern
+  - triggers:
+    - trigger: time_pattern
       seconds: "/10"
     binary_sensor:
       - name: "SolarAssistant Activity"
@@ -601,8 +601,8 @@ template:
   # automation-based mechanism, which would leave the alert silently reporting a
   # wrong elapsed time if those automations were ever removed. the two mechanisms
   # now share only the binary sensor they both watch
-  - trigger:
-    - platform: state
+  - triggers:
+    - trigger: state
       entity_id: binary_sensor.solarassistant_activity
       to: "off"
     sensor:
@@ -613,8 +613,8 @@ template:
         state: "{{ now().isoformat() }}"
   # https://docs.google.com/spreadsheets/d/1bfyoQDx-s5W7BBBhJeABa-aw1v9K8Z9-ETFwj0kDMYE/edit#gid=2129307858
   # https://en.wikipedia.org/wiki/Duck_curve
-  - trigger:
-    - platform: state
+  - triggers:
+    - trigger: state
       entity_id: sensor.average_solar_energy_forecast_today
       not_to:
         - "unavailable"
@@ -700,16 +700,16 @@ template:
   # solarassistant should actually provide this as a sensor, but they only provide a control
   # don't want to use this in the frontend, in case someone changes it accidentally
   # can still change it if you go to the device though...
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: number.output_shutdown_capacity
     sensor:
       - name: "Output Shutdown Capacity"
         icon: mdi:ray-vertex
         unit_of_measurement: "%"
         state: "{{ states('number.output_shutdown_capacity') }}"
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.load_power_non_essential
     sensor:
       - name: "Geyser Power"
@@ -1114,8 +1114,8 @@ automation:
   - alias: "Notify If Grid Feed Status Changed"
     id: "b233b973-cf9b-44b5-94e4-5f0813e6eefa"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         # debounces sub-second blips in either direction (no notification for either
         # half of a cut+restore pair that resolves within a second), and as a side
@@ -1127,7 +1127,7 @@ automation:
     variables:
       # captured once here, at trigger time, and reused below for consistency
       now_dt: "{{ now() }}"
-    condition:
+    conditions:
       # only restore a cut we announced. a restart re-adds the grid feed as off until
       # the first mqtt message, which triggers nothing, so the next "on" would report
       # an outage nobody was told about, timed from the restart
@@ -1136,8 +1136,8 @@ automation:
           {{ trigger.to_state.state == 'off' or
              as_timestamp(this.attributes.last_triggered, 0) >= as_timestamp(trigger.from_state.last_changed) }}
     mode: queued
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "🔌 Energy"
           message: >-
@@ -1164,7 +1164,7 @@ automation:
             group: "home-electricity"
             url: homeassistant://navigate/lovelace-main/resources
             tag: "grid-feed-status"
-      - service: homeassistant.update_entity
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.eskomsepush
 
@@ -1172,8 +1172,8 @@ automation:
     id: "d322d9a2-9a74-4c10-8c31-110401a8ff31"
     # because we have backup power now
     initial_state: false
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.electricity_feed
         to:
           - "on"
@@ -1182,9 +1182,9 @@ automation:
         for:
           seconds: 30
     mode: single
-    action:
+    actions:
       # https://community.home-assistant.io/t/using-the-new-for-each/419829
-      - service: "automation.turn_{{ 'on' if is_state('binary_sensor.electricity_feed', 'on') else 'off' }}"
+      - action: "automation.turn_{{ 'on' if is_state('binary_sensor.electricity_feed', 'on') else 'off' }}"
         target:
           # remember that these automations have an initial value of true, so this practically (on start-up) has no real effect
           entity_id: "{{ expand('group.automations_to_save_energy') | map(attribute='entity_id') | list }}"
@@ -1192,12 +1192,12 @@ automation:
   - alias: "Notify If Electricity Feed Status Changed"
     id: "c021b272-5076-45d4-9e40-e2db20ae66b6"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.electricity_feed
     mode: queued
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "🔌 Energy"
           message: >-
@@ -1213,35 +1213,35 @@ automation:
   - alias: "Update Backup Power Warning Light If Grid Feed Status Changed"
     id: "e6ddb31c-3723-429d-a6c4-38268b831ba9"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         to: "on"
-    condition:
+    conditions:
       - condition: state
         entity_id: light.foyer
         state: "on"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         target:
           entity_id: light.foyer
 
   - alias: "Set Backup Power Warning Light Brightness"
     id: "09697150-0bf0-4dc7-9d6d-fbc5ac6cbdc7"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         to: "off"
-      - platform: state
+      - trigger: state
         entity_id: sensor.battery_state_of_charge
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.anybody_home
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.grid_feed
         state: "off"
@@ -1264,8 +1264,8 @@ automation:
           - condition: time
             after: "06:00:00"
             before: "21:00:00"
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         target:
           entity_id: light.foyer
         data:
@@ -1284,25 +1284,25 @@ automation:
   - alias: "Send Backup Power Battery Update"
     id: "0c451149-cda2-4b52-b714-f866034568d4"
     initial_state: true
-    trigger:
-      - platform: template
+    triggers:
+      - trigger: template
         # a multiple of 10
         value_template: >-
           {% set battery_soc = states('sensor.battery_state_of_charge') | int(0) %}
           {% set charge_point = states('sensor.capacity_charge_point') | int(0) %}
           {# we have a critical alert for very low soc – keep the condition below synced #}
           {{ (battery_soc == battery_soc // 10 * 10 or battery_soc == charge_point) and battery_soc > 20 }}
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.battery_notification_governor
         state: "off"
       # there's a critical alert that will fire in this case
       - condition: template
         value_template: "{{ states('sensor.battery_charge_variance') | int(0) != -15 }}"
-    action:
+    actions:
       - variables:
           battery_soc: "{{ states('sensor.battery_state_of_charge') | int(0) }}"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔋 Energy"
           message: >-
@@ -1325,10 +1325,10 @@ automation:
             tag: "backup-power-battery-update"
             # https://companion.home-assistant.io/docs/notifications/notifications-basic#replacing
             url: homeassistant://navigate/lovelace-main/resources
-      - service: input_boolean.turn_on
+      - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.battery_notification_governor
-      - service: input_number.set_value
+      - action: input_number.set_value
         target:
           entity_id: input_number.last_battery_soc_notification
         data:
@@ -1337,10 +1337,10 @@ automation:
   - alias: "Reset Battery Notification Governor"
     id: "0ec6fde8-8919-4784-99f4-e7a0ffc7c71f"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.battery_state_of_charge
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {# doesn't seem like we need to do the below; first trialling what we have above #}
@@ -1349,16 +1349,16 @@ automation:
           {% set battery_soc = states('sensor.battery_state_of_charge') | int(0) %}
           {# don't make the delta a multiple of 5 or 10, otherwise we'll have a race condition with the automation that notifies #}
           {{ battery_soc < 95 and (battery_soc - last_battery_soc_notification) | abs > 3 }}
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.battery_notification_governor
 
   - alias: "Backup Power Battery Critical Alert"
     id: "e40cf655-f2fd-4c12-91ca-1a4775c8ae7a"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.battery_state_of_charge
         # keep threshold in sync with "Send Backup Power Battery Update"
         below: 21
@@ -1372,15 +1372,15 @@ automation:
       #   below: 16
       #   for:
       #     minutes: 5
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         to: "off"
     # we don't use a condition for whether someone's home – we always want to know if this happens
-    condition:
+    conditions:
       - condition: numeric_state
         entity_id: sensor.battery_state_of_charge
         below: 21
-    action:
+    actions:
       - variables:
           battery_soc: "{{ states('sensor.battery_state_of_charge') | int(0) }}"
           message: "The backup power battery's charge is low ({{ battery_soc }}%). Please conserve energy."
@@ -1392,7 +1392,7 @@ automation:
                 entity_id: binary_sensor.grid_feed
                 state: "off"
             sequence:
-              - service: notify.family
+              - action: notify.family
                 data:
                   title: "🪫 Energy"
                   message: "{{ message }}"
@@ -1405,7 +1405,7 @@ automation:
                         critical: 1
                         volume: 0.3
         default:
-          - service: notify.family
+          - action: notify.family
             data:
               title: "🪫 Energy"
               message: "{{ message }}"
@@ -1428,34 +1428,34 @@ automation:
             | map(attribute='entity_id')
             | list
         }}
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.battery_state_of_charge
         # keep threshold in sync with "Send Backup Power Battery Update"
         below: 21
         for:
           # combine this automation with above alert?
           minutes: 5
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         to: "off"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {{ appliances | count > 0 and
              is_state('binary_sensor.grid_feed', 'off') and
              states('sensor.battery_state_of_charge') | int(0) < 21 }}
-    action:
+    actions:
       - variables:
           message: >-
             The following non-essential appliances have been turned off due to running solely on backup power and a low battery ({{ battery_soc }}%):
             {%- for a in appliances %}
               - {{ state_attr(b, 'friendly_name') }}
             {%- endfor %}
-      - service: homeassistant.turn_off
+      - action: homeassistant.turn_off
         target:
           entity_id: "{{ appliances }}"
-      - service: notify.family
+      - action: notify.family
         data:
           title: "🪫 Energy"
           message: "{{ message }}"
@@ -1466,14 +1466,14 @@ automation:
   - alias: "Grid Charge Violation"
     id: "085cfb32-deb1-4a04-af50-9dcd5bfaa9c0"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.grid_charging_violation
         to: "on"
         for:
           minutes: 1
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Energy"
           message: >-
@@ -1491,19 +1491,19 @@ automation:
   - alias: "High Inverter Load Alert"
     id: "fb0e42ad-c503-4e94-92d6-e70c359c79bc"
     initial_state: true
-    trigger:
+    triggers:
       # https://mybroadband.co.za/forum/threads/essential-vs-non-essential-items-on-inverter-explain-please.1185382/
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.load_percentage
         above: 84
-    condition:
+    conditions:
       # we think high load is only an issue of there isn't a grid feed for non-essentials to fall back to
       # we don't use a condition for whether someone's home – we always want to know if this happens
       - condition: state
         entity_id: binary_sensor.grid_feed
         state: "off"
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "⚠️ Energy"
           message: >-
@@ -1524,7 +1524,7 @@ automation:
       - condition: state
         entity_id: binary_sensor.tenant_present
         state: "on"
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.notify_tenant
         data:
@@ -1534,8 +1534,8 @@ automation:
   - alias: "Detect When SolarAssistant MQTT Bridge Activity Ceases"
     id: "3febc063-c872-4847-8abb-0ce1a4186887"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.solarassistant_activity
         to: "off"
@@ -1549,14 +1549,14 @@ automation:
       # samples (see the threshold note in internet.yaml's extender-reconnect automation)
       now_dt: "{{ now() }}"
     mode: single
-    action:
-      - service: timer.start
+    actions:
+      - action: timer.start
         target:
           entity_id: timer.solarassistant_inactivity
         data:
           # if changed here, change it in "Notify When SolarAssistant MQTT Bridge Activity Ceased" too
           duration: "00:01:00"
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: input_datetime.solarassistant_activity_ceased
         data:
@@ -1565,8 +1565,8 @@ automation:
   - alias: "Detect When SolarAssistant MQTT Bridge Activity Resumes"
     id: "3b012ea4-cd46-42c1-86cd-84002ce7d2ee"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.solarassistant_activity
         # only a genuine recovery, which is always off -> on. the activity sensor has
@@ -1588,7 +1588,7 @@ automation:
       # captured once here, at trigger time, and reused below for consistency
       now_dt: "{{ now() }}"
     mode: single
-    action:
+    actions:
       - choose:
           # only notify if "Notify Ceased" actually sent a message - i.e. the outage
           # outlasted the timer. checking a flag set by that automation avoids racing
@@ -1599,7 +1599,7 @@ automation:
                 entity_id: input_boolean.solarassistant_ceased_notified
                 state: "on"
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ System"
                   message: >-
@@ -1612,40 +1612,40 @@ automation:
                     group: "system-electricity"
                     url: homeassistant://navigate/lovelace-system/devices
                     tag: "solarassistant-activity"
-      - service: input_boolean.turn_off
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.solarassistant_ceased_notified
-      - service: timer.cancel
+      - action: timer.cancel
         target:
           entity_id: timer.solarassistant_inactivity
 
   - alias: "Notify When SolarAssistant MQTT Bridge Activity Ceased"
     id: "86cced33-ce28-4559-ba6b-e0d0f30fa183"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.solarassistant_inactivity
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.solarassistant_activity
         state: "off"
-    action:
+    actions:
       # flag and timer before the push, which can outlast the 1s before "resumes" runs
       # when an outage ends right on the minute; it would then find no flag, and these
       # would be set after it had already cleared them
-      - service: input_boolean.turn_on
+      - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.solarassistant_ceased_notified
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: timer.solarassistant_inactivity
         data:
           # if changed here, change it in "Detect When SolarAssistant MQTT Bridge Activity Ceases" too
           duration: "00:01:00"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           message: >-
@@ -1667,8 +1667,8 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         minutes: "/30"
         variables:
           # we need to give the average forecast filter time to get past its initial transient after midnight
@@ -1676,7 +1676,7 @@ automation:
     mode: single
     # this would ensure we only get a notification if the mode has changed
     # but do we really want to do this? perhaps it's good to know every time, so that a human can do a sanity check
-    condition:
+    conditions:
       # it's the first run for the day, or, it's during the later window and the charge mode has changed
       # this condition prevents both triggers from triggering for the 03:30 slot
       - condition: template
@@ -1685,15 +1685,15 @@ automation:
           {% set mode_changed = not is_state('sensor.charge_mode', states('input_text.last_charge_mode')) %}
           {% set loadshedding_active = trigger.id == "loadshedding_active" %}
           {{ first_run or (within_window and mode_changed) or loadshedding_active }}
-    action:
+    actions:
       # since 2025.4 it's possible to use variables for this, due to the scope changes
       # https://github.com/home-assistant/core/pull/141114
-      - service: input_boolean.turn_off
+      - action: input_boolean.turn_off
         entity_id: input_boolean.set_charge_point_error
       - repeat:
           count: "{{ state_attr('sensor.charge_mode', 'settings').keys() | length }}"
           sequence:
-            - service: number.set_value
+            - action: number.set_value
               target:
                 entity_id: "number.capacity_point_{{ repeat.index }}"
               data:
@@ -1703,7 +1703,7 @@ automation:
             # check whether the value took effect
             - delay:
                 seconds: 30
-            - service: number.set_value
+            - action: number.set_value
               target:
                 entity_id: "number.capacity_point_{{ repeat.index }}"
               data:
@@ -1731,14 +1731,14 @@ automation:
             - if:
                 - "{{ not wait.completed }}"
               then:
-                - service: input_boolean.turn_on
+                - action: input_boolean.turn_on
                   entity_id: input_boolean.set_charge_point_error
-            - service: "switch.turn_{{ state_attr('sensor.charge_mode', 'settings')[repeat.index][1] }}"
+            - action: "switch.turn_{{ state_attr('sensor.charge_mode', 'settings')[repeat.index][1] }}"
               target:
                 entity_id: "switch.grid_charge_point_{{ repeat.index }}"
             - delay:
                 seconds: 30
-            - service: "switch.turn_{{ state_attr('sensor.charge_mode', 'settings')[repeat.index][1] }}"
+            - action: "switch.turn_{{ state_attr('sensor.charge_mode', 'settings')[repeat.index][1] }}"
               target:
                 entity_id: "switch.grid_charge_point_{{ repeat.index }}"
             # another assertion
@@ -1760,7 +1760,7 @@ automation:
             - if:
                 - "{{ not wait.completed }}"
               then:
-                - service: input_boolean.turn_on
+                - action: input_boolean.turn_on
                   entity_id: input_boolean.set_charge_point_error
       # - service: notify.mobile_app_ceres
       #   data:
@@ -1792,7 +1792,7 @@ automation:
       #     data:
       #       group: "home-electricity"
       #       url: homeassistant://navigate/lovelace-main/resources
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⚙️ Energy"
           message: >-
@@ -1813,12 +1813,12 @@ automation:
             entity_id: input_boolean.set_charge_point_error
             state: "off"
         then:
-          - service: input_text.set_value
+          - action: input_text.set_value
             target:
               entity_id: input_text.last_charge_mode
             data:
               value: "{{ states('sensor.charge_mode') }}"
-      - service: input_boolean.turn_off
+      - action: input_boolean.turn_off
         entity_id: input_boolean.set_charge_point_error
 
   # when it's 15 min before scheduled load shedding starts
@@ -1830,25 +1830,25 @@ automation:
   - alias: "Override Charge Point"
     id: "61be26c3-b9ba-44cb-9a68-48e7e9e9bf3d"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at:
           entity_id: sensor.loadshedding_start_time
           # don't let this coincide with the 30 min interval with which we update the charge map
           offset: -00:15:00
-    condition:
+    conditions:
       - condition: time
         after: "05:00:00"
         before: "08:00:00"
-    action:
+    actions:
       - variables:
           capacity_charge_point_entity: number.capacity_point_2
           new_threshold: "{{ max(20, states('number.capacity_point_2') | int(0)) }}"
           grid_charge_point_entity: switch.grid_charge_point_2
-      - service: input_boolean.turn_off
+      - action: input_boolean.turn_off
         entity_id: input_boolean.set_charge_point_error
       # set battery threshold
-      - service: number.set_value
+      - action: number.set_value
         target:
           entity_id: "{{ capacity_charge_point_entity }}"
         data:
@@ -1858,7 +1858,7 @@ automation:
       - if:
           - "{{ not is_state(capacity_charge_point_entity, new_threshold) }}"
         then:
-          - service: number.set_value
+          - action: number.set_value
             target:
               entity_id: "{{ capacity_charge_point_entity }}"
             data:
@@ -1871,10 +1871,10 @@ automation:
           - if:
               - "{{ not wait.completed }}"
             then:
-              - service: input_boolean.turn_on
+              - action: input_boolean.turn_on
                 entity_id: input_boolean.set_charge_point_error
       # enable grid charging
-      - service: switch.turn_on
+      - action: switch.turn_on
         target:
           entity_id: "{{ grid_charge_point_entity }}"
       - delay:
@@ -1882,7 +1882,7 @@ automation:
       - if:
           - "{{ not is_state(grid_charge_point_entity, 'on') }}"
         then:
-          - service: switch.turn_on
+          - action: switch.turn_on
             target:
               entity_id: "{{ grid_charge_point_entity }}"
           - wait_template: >-
@@ -1893,7 +1893,7 @@ automation:
           - if:
               - "{{ not wait.completed }}"
             then:
-              - service: input_boolean.turn_on
+              - action: input_boolean.turn_on
                 entity_id: input_boolean.set_charge_point_error
       # notify
       - if:
@@ -1901,7 +1901,7 @@ automation:
             entity_id: input_boolean.set_charge_point_error
             state: "off"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⚙️ Energy"
               message: >-
@@ -1910,7 +1910,7 @@ automation:
                 group: "home-electricity"
                 url: homeassistant://navigate/lovelace-main/resources
         else:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "⚙️ Energy"
               message: >-
@@ -1923,18 +1923,18 @@ automation:
                     name: default
                     critical: 1
                     volume: 0.3
-      - service: input_boolean.turn_off
+      - action: input_boolean.turn_off
         entity_id: input_boolean.set_charge_point_error
 
   - alias: "Send Daily Solar Summary"
     id: "dd8cd984-90f1-4a9d-b6bb-5411085448b5"
     initial_state: true
-    trigger:
-      - platform: sun
+    triggers:
+      - trigger: sun
         event: sunset
         offset: "01:00:00"
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "🗒️ Energy"
           message: >-
@@ -1958,17 +1958,17 @@ automation:
   - alias: "Notify If Charge Shutdown Threshold Changed"
     id: "cc6edc71-cbb9-44e7-972b-a1e6e7589aef"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: number.output_shutdown_capacity
         not_to: unavailable
         not_from: unavailable
-    condition:
+    conditions:
       # workaround for HA start-up
       - condition: template
         value_template: "{{ trigger.from_state.state | int(0) != 0 }}"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Energy"
           message: >-
@@ -1990,18 +1990,18 @@ automation:
   - alias: "Notify If Too Far Below Charge Point Target"
     id: "77692f4f-04fb-4bf3-9c67-69cffb0a4c27"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.battery_charge_variance
         # keep in sync with "Send Backup Power Battery Update"
         below: -14
-    condition:
+    conditions:
       - condition: state
         entity_id: sensor.battery_status
         state: "Discharging"
       # perhaps also a condition for only certain times of the day?
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Energy"
           message: >-
@@ -2022,17 +2022,17 @@ automation:
   - alias: "Notify If Inverter Temperature High"
     id: "ca98e532-4972-4be1-a24e-d988e8f34e63"
     initial_state: true
-    trigger:
+    triggers:
       # no from: the sensor may come back from unavailable already hot
-      - platform: state
+      - trigger: state
         entity_id:
           - binary_sensor.inverter_temperature_high
           - binary_sensor.inverter_battery_temperature_high
         to: "on"
     mode: queued
     max: 5
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🌡️ Energy"
           message: >-
@@ -2059,10 +2059,10 @@ automation:
   - alias: "Notify If Inverter Temperature Recovered"
     id: "9c3a484c-e089-491e-a18c-695934abeebe"
     initial_state: true
-    trigger:
+    triggers:
       # from: on, so a sensor returning from unavailable can't report a recovery
       # that never happened
-      - platform: state
+      - trigger: state
         entity_id:
           - binary_sensor.inverter_temperature_high
           - binary_sensor.inverter_battery_temperature_high
@@ -2070,8 +2070,8 @@ automation:
         to: "off"
     mode: queued
     max: 5
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🌡️ Energy"
           message: >-
@@ -2104,11 +2104,11 @@ automation:
   - alias: "Clear Stale Inverter Temperature Notifications"
     id: "957fef81-b05f-42db-8554-f7bbdfb56700"
     initial_state: true
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
     mode: single
-    action:
+    actions:
       # let the template sensors evaluate, otherwise their tags are still unknown
       - delay:
           seconds: 30
@@ -2121,7 +2121,7 @@ automation:
                 - condition: template
                   value_template: "{{ is_state(repeat.item, 'off') }}"
               then:
-                - service: notify.mobile_app_ceres
+                - action: notify.mobile_app_ceres
                   data:
                     message: "clear_notification"
                     data:
@@ -2130,15 +2130,15 @@ automation:
   - alias: "Notify If Geyser Heating For Long"
     id: "3851f3fa-988e-4c2b-9b65-896c82db78ad"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.geyser_power
         above: 3000  # W
         for:
           minutes: 30
-    action:
+    actions:
       # night (normal) vs day (critical)?
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⏱️ Energy"
           message: >-
@@ -2155,16 +2155,16 @@ automation:
   - alias: "Notify If Charge Point Setting Automation State Was Changed"
     id: "0a36f9de-1f1d-4a4d-8079-1cf7d75d2dc8"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: automation.set_charge_points
         # https://www.home-assistant.io/docs/automation/trigger/#state-trigger
         not_from: "unavailable"
         for:
           seconds: 5
     mode: single
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚙️ Energy"
           message: >-
@@ -2186,30 +2186,30 @@ automation:
   - alias: "Notify Tenant Of High Energy Consumption"
     id: "72447e10-ea6c-4bc1-abd0-b3f336eb6a17"
     initial_state: true
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.outbuilding_power_meter_channel_1_power
         # todo: some kind of average or using energy instead of power might work better
         above: 2200
         for:
           minutes: 5
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.outbuilding_power_meter_channel_1_power
         above: 550
         for:
           minutes: 20
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.grid_feed
         state: "off"
       - condition: state
         entity_id: binary_sensor.tenant_present
         state: "on"
-    action:
+    actions:
       - variables:
           power: "{{ states('sensor.outbuilding_power_1min_90th_percentile') | float(0) | multiply(1/1000) | round(1) }}"
           minutes: "{{ trigger.for.seconds // 60 }}"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Energy"
           message: "The tenant's power consumption has been {{ power }} kW for {{ minutes }} min while on backup power."
@@ -2221,7 +2221,7 @@ automation:
                 name: default
                 critical: 1
                 volume: 0.3
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.notify_tenant
         data:
@@ -2230,28 +2230,28 @@ automation:
 
   - alias: "Notify Tenant When On Backup Power"
     id: "9a727e25-af28-4fa0-85e0-3b4b8ebed8dd"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         to: "off"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.tenant_present
         state: "on"
       # - condition: time
       #   after: "05:00:00"
       #   before: "23:00:00"
-    action:
+    actions:
       - variables:
           message: >-
             {% set loadshedding = states('sensor.loadshedding_start_time') | as_datetime <= now() <= states('sensor.loadshedding_end_time') | as_datetime %}
             {% set reason = ' due to loadshedding' if loadshedding else '' %}
             {{ 'The property has switched to backup power' ~ reason ~ '. Please mind your energy usage.' }}
             {# The property has switched to backup power{{ reason }}. Please mind your energy usage. #}
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.notify_tenant
         data:
@@ -2263,24 +2263,24 @@ automation:
 
   - alias: "Notify Tenant When Grid Power Restored"
     id: "bf9fc657-6969-490e-acc8-51bb0cdf8c95"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.grid_feed
         to: "on"
         not_from:
           - "unavailable"
           - "unknown"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.tenant_present
         state: "on"
       # - condition: time
       #   after: "05:00:00"
       #   before: "23:00:00"
-    action:
+    actions:
       - variables:
           message: "Grid power to the property has been restored."
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.notify_tenant
         data:
@@ -2303,18 +2303,18 @@ automation:
   - alias: "Update Hourly Energy Forecast Aggregate"
     id: "622aa2bb-f5a0-4f0a-83b2-ff7864587098"
     initial_state: true
-    trigger:
-      platform: time_pattern
+    triggers:
+      trigger: time_pattern
       minutes: "/15"
-    action:
-      - service: homeassistant.update_entity
+    actions:
+      - action: homeassistant.update_entity
         target:
           entity_id: sensor.hourly_energy_forecast_aggregated
 
   - alias: "Compute Backup Power System Overheads"
     id: "bcf32743-4323-4c68-b397-ef646098d3db"
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         minutes: "/5"
     variables:
       # current values
@@ -2341,34 +2341,34 @@ automation:
       # overheads
       overhead_energy_kwh: >
         {{ max(delta_solar_energy + delta_grid_energy - delta_home_energy - delta_battery_energy, 0) | float(0) }}
-    action:
-      - service: input_number.set_value
+    actions:
+      - action: input_number.set_value
         target:
           entity_id: input_number.backup_power_system_overhead_energy
         data:
           value: >-
             {{ (states('input_number.backup_power_system_overhead_energy') | float(0)) + (overhead_energy_kwh | float(0)) }}
-      - service: input_number.set_value
+      - action: input_number.set_value
         target:
           entity_id: input_number.solar_energy_prev
         data:
           value: "{{ solar_energy_now }}"
-      - service: input_number.set_value
+      - action: input_number.set_value
         target:
           entity_id: input_number.grid_energy_prev
         data:
           value: "{{ grid_energy_now }}"
-      - service: input_number.set_value
+      - action: input_number.set_value
         target:
           entity_id: input_number.home_energy_prev
         data:
           value: "{{ home_energy_now }}"
-      - service: input_number.set_value
+      - action: input_number.set_value
         target:
           entity_id: input_number.battery_energy_in_prev
         data:
           value: "{{ battery_energy_in_now }}"
-      - service: input_number.set_value
+      - action: input_number.set_value
         target:
           entity_id: input_number.battery_energy_out_prev
         data:
@@ -2376,13 +2376,13 @@ automation:
   - alias: "Monthly Energy CSV Export"
     id: "cd7057d2-06b3-420b-835a-f597d9b3910f"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "00:05:00"
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ now().day == 1 }}"
-    action:
+    actions:
       - variables:
           period_end: "{{ now().replace(day=1, hour=0, minute=0, second=0, microsecond=0) }}"
           period_start: "{{ (as_datetime(period_end) - timedelta(days=1)).replace(day=1) }}"

@@ -107,7 +107,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.samsung_tv_power
-                      - type: entity-button
+                      - type: button
                         entity: script.samsung_tv_hdmi
                         show_name: false
                         tap_action:
@@ -115,7 +115,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.samsung_tv_hdmi
-                      - type: entity-button
+                      - type: button
                         entity: script.samsung_tv_picture_mode
                         show_name: false
                         tap_action:
@@ -236,7 +236,7 @@ cards:
                         custom_fields:
                           source: >
                             [[[ return `<ha-icon icon="mdi:numeric-2" style="color: var(--state-icon-color);"></ha-icon>` ]]]
-                      - type: entity-button
+                      - type: button
                         entity: script.hk_3380_dimmer
                         show_name: false
                         size: 45%
@@ -354,7 +354,7 @@ cards:
                     cards:
                       - type: custom:button-card
                         color_type: blank-card
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_up
                         show_name: false
                         tap_action:
@@ -366,7 +366,7 @@ cards:
                         color_type: blank-card
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_left
                         show_name: false
                         tap_action:
@@ -374,7 +374,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.apple_tv_left
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_ok
                         show_name: false
                         tap_action:
@@ -382,7 +382,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.apple_tv_ok
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_right
                         show_name: false
                         tap_action:
@@ -394,7 +394,7 @@ cards:
                     cards:
                       - type: custom:button-card
                         color_type: blank-card
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_down
                         show_name: false
                         tap_action:
@@ -406,7 +406,7 @@ cards:
                         color_type: blank-card
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_skip_backward
                         show_name: false
                         tap_action:
@@ -414,7 +414,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.apple_tv_skip_backward
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_play_pause
                         show_name: false
                         tap_action:
@@ -422,7 +422,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.apple_tv_play_pause
-                      - type: entity-button
+                      - type: button
                         entity: script.apple_tv_skip_forward
                         show_name: false
                         tap_action:
@@ -453,7 +453,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_power
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_up
                         show_name: false
                         tap_action:
@@ -461,7 +461,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_up
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_menu
                         show_name: false
                         tap_action:
@@ -471,7 +471,7 @@ cards:
                             entity_id: script.dstv_menu
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_left
                         show_name: false
                         tap_action:
@@ -479,7 +479,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_left
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_ok
                         show_name: false
                         tap_action:
@@ -487,7 +487,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_ok
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_right
                         show_name: false
                         tap_action:
@@ -497,7 +497,7 @@ cards:
                             entity_id: script.dstv_right
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_info
                         show_name: false
                         tap_action:
@@ -505,7 +505,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_info
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_down
                         show_name: false
                         tap_action:
@@ -513,7 +513,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_down
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_back
                         show_name: false
                         tap_action:
@@ -523,7 +523,7 @@ cards:
                             entity_id: script.dstv_back
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_ch_minus
                         show_name: false
                         tap_action:
@@ -531,7 +531,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_ch_minus
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_ch_plus
                         show_name: false
                         tap_action:
@@ -539,7 +539,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_ch_plus
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_alt
                         show_name: false
                         tap_action:
@@ -549,7 +549,7 @@ cards:
                             entity_id: script.dstv_alt
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_vol_down
                         show_name: false
                         tap_action:
@@ -557,7 +557,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_vol_down
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_vol_up
                         show_name: false
                         tap_action:
@@ -579,7 +579,7 @@ cards:
                             entity_id: script.dstv_mute
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_1
                         show_name: false
                         tap_action:
@@ -587,7 +587,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_1
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_2
                         show_name: false
                         tap_action:
@@ -595,7 +595,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_2
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_3
                         show_name: false
                         tap_action:
@@ -605,7 +605,7 @@ cards:
                             entity_id: script.dstv_3
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_4
                         show_name: false
                         tap_action:
@@ -613,7 +613,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_4
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_5
                         show_name: false
                         tap_action:
@@ -621,7 +621,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_5
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_6
                         show_name: false
                         tap_action:
@@ -631,7 +631,7 @@ cards:
                             entity_id: script.dstv_6
                   - type: horizontal-stack
                     cards:
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_7
                         show_name: false
                         tap_action:
@@ -639,7 +639,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_7
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_8
                         show_name: false
                         tap_action:
@@ -647,7 +647,7 @@ cards:
                           perform_action: script.turn_on
                           data:
                             entity_id: script.dstv_8
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_9
                         show_name: false
                         tap_action:
@@ -659,7 +659,7 @@ cards:
                     cards:
                       - type: custom:button-card
                         color_type: blank-card
-                      - type: entity-button
+                      - type: button
                         entity: script.dstv_0
                         show_name: false
                         tap_action:

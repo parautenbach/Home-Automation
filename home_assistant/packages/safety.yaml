@@ -152,10 +152,10 @@ script:
       # stamp the run record before the countdown exists – the only place it is written.
       # the escalation reads the record from here on, never the switch, so whatever
       # happens to the switch during the countdown cannot reach this run.
-      - service: "input_boolean.turn_{{ 'on' if test_mode else 'off' }}"
+      - action: "input_boolean.turn_{{ 'on' if test_mode else 'off' }}"
         target:
           entity_id: input_boolean.smoke_escalation_run_is_test
-      - service: timer.start
+      - action: timer.start
         target:
           entity_id: timer.smoke_escalation
         data:
@@ -164,7 +164,7 @@ script:
       # not critical on purpose: ios cannot clear or replace critical notifications, and
       # this one must vanish when acted on. the smoke alert before it does the breaking
       # through.
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔥 Safety"
           message: >-
@@ -201,11 +201,11 @@ script:
     alias: "Test Smoke Escalation"
     mode: single
     sequence:
-      - service: input_boolean.turn_on
+      - action: input_boolean.turn_on
         target:
           entity_id: input_boolean.smoke_escalation_test_mode
       # blocking: it only starts the timer and sends the prompt.
-      - service: script.start_smoke_escalation
+      - action: script.start_smoke_escalation
         data:
             # fixed, and no field: a script with fields prompts for them when run from a
             # dashboard row, and this should be one tap.
@@ -223,17 +223,17 @@ script:
       test_mode: "{{ is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
       prefix: "{{ '[Test]' if test_mode else '' }}"
     sequence:
-      - service: timer.cancel
+      - action: timer.cancel
         target:
           entity_id: timer.smoke_escalation
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
             tag: "smoke-escalation"
       - delay:
           seconds: 1
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔥 Safety"
           # report detection, not noise: the detector may have been hushed, and a hush is
@@ -251,7 +251,7 @@ script:
       # and a detector still in alarm is not an all-clear to hand anyone.
       - if: "{{ not test_mode }}"
         then:
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.notify_tenant
             data:
@@ -266,7 +266,7 @@ script:
       # is how a drill went out for real on 2026-09-18.
       - if: "{{ test_mode }}"
         then:
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.smoke_escalation_run_is_test
 
@@ -291,11 +291,11 @@ script:
         value_template: >-
           {{ states('button.home_user_panic') in ['unknown', 'unavailable', '']
              or now() - (states('button.home_user_panic') | as_datetime) > timedelta(minutes=5) }}
-      - service: timer.cancel
+      - action: timer.cancel
         target:
           entity_id: timer.smoke_escalation
       # the cancel window has closed – take the prompt away.
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -308,7 +308,7 @@ script:
       # alarm – which is the wrong story.
       - if: "{{ not test_mode }}"
         then:
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.notify_tenant
             data:
@@ -316,7 +316,7 @@ script:
                 message: >-
                   The smoke alarm has not been cleared. A panic has been raised and the
                   security company is being dispatched. Please evacuate.
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🚨 Safety"
           message: >-
@@ -341,7 +341,7 @@ script:
       # the irreversible one first: everything below can wait a service call.
       - if: "{{ not test_mode }}"
         then:
-          - service: button.press
+          - action: button.press
             target:
               entity_id: button.home_user_panic
       # light the escape route and the yard for whoever arrives; daylight needs neither.
@@ -356,7 +356,7 @@ script:
             entity_id: binary_sensor.nighttime
             state: "on"
         then:
-          - service: light.turn_on
+          - action: light.turn_on
             target:
               entity_id:
                 - light.yard_group
@@ -367,7 +367,7 @@ script:
       # leave the house without cooling.
       - if: "{{ not test_mode }}"
         then:
-          - service: climate.turn_off
+          - action: climate.turn_off
             target:
               entity_id:
                 - climate.living_room_ac
@@ -375,7 +375,7 @@ script:
           # a person-sized gap is a far smaller exposure than the main gate, and enough
           # for armed response arriving on foot. non-blocking: the gap takes 5 sec of
           # switch presses and nothing waits on the gate motor.
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.open_pedestrian_gap
       # a rehearsal ends here: clear the run record, never the arming switch. the switch
@@ -383,20 +383,20 @@ script:
       # is how a drill went out for real on 2026-09-18.
       - if: "{{ test_mode }}"
         then:
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.smoke_escalation_run_is_test
 
 automation:
   - alias: "Alert When Water Detected"
     id: "c77aa289-96ab-4f80-b405-1f25a116f6c3"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.scullery_flooding
         to: "on"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "💧 Safety"
           message: >-
@@ -414,8 +414,8 @@ automation:
 
   - alias: "Alert When Smoke Detected"
     id: "3f2d5457-34db-464f-88d2-515fbb3e202a"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - binary_sensor.kitchen_smoke
           - binary_sensor.braai_room_smoke
@@ -425,7 +425,7 @@ automation:
         id: "real"
       # https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Smoke/
       # curl -s -X GET http://<host>:<port>/api/webhook/kitchen_smoke_alarm_test
-      - platform: webhook
+      - trigger: webhook
         webhook_id: kitchen_smoke_alarm_test
         local_only: true
         # HTTP GET and HEAD requests are not enabled by default
@@ -434,13 +434,13 @@ automation:
         allowed_methods:
           - GET
         id: "test_kitchen_smoke"
-      - platform: webhook
+      - trigger: webhook
         webhook_id: braai_room_smoke_alarm_test
         local_only: true
         allowed_methods:
           - GET
         id: "test_braai_room_smoke"
-      - platform: webhook
+      - trigger: webhook
         webhook_id: garage_smoke_alarm_test
         local_only: true
         allowed_methods:
@@ -449,14 +449,14 @@ automation:
     # a fire sets off more than one detector, and the delay below is long enough that
     # single mode would drop the second.
     mode: queued
-    action:
+    actions:
       # clear the test notification
       # we do it this way instead of replacing the notification lower down, because we don't want to replace real notifications
       - if:
           - condition: template
             value_template: "{{ 'test' in trigger.id }}"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               message: "clear_notification"
               data:
@@ -465,7 +465,7 @@ automation:
       # could be a race condition in HA, the companion app, ios or firebase – who knows...
       - delay:
           seconds: 1
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔥 Safety"
           message: >-
@@ -506,7 +506,7 @@ automation:
             {{ 'test' not in trigger.id
                and not is_state('input_boolean.smoke_escalation_test_mode', 'on') }}
         then:
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.notify_tenant
             data:
@@ -517,7 +517,7 @@ automation:
       - if:
           - "{{ 'test' in trigger.id }}"
         then:
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: >-
                 {% set reminder_entity = trigger.id | replace('test_', 'input_boolean.') ~ '_detector_reminder' %}
@@ -531,11 +531,11 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.smoke_detectors_in_alarm
         above: 0
-    condition:
+    conditions:
       # a second detector skips the countdown rather than restarting it, in "Escalate
       # Smoke Alarm When A Second Detector Trips" – which owns the crossing of 1.
       - condition: state
@@ -547,9 +547,9 @@ automation:
         entity_id: sensor.smoke_detectors_in_alarm
         state: "1"
     mode: single
-    action:
+    actions:
       # blocking: it only starts the timer and sends the prompt.
-      - service: script.start_smoke_escalation
+      - action: script.start_smoke_escalation
         data:
             # away: nothing benign makes smoke and nobody can hush it – just long enough
             # to cancel remotely after checking a camera. home: long enough to realise it
@@ -565,11 +565,11 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
     mode: single
-    action:
+    actions:
       # wait for the detectors rather than guess at a delay: until the shelly integration
       # has set up they are missing and the count reads 0.
       - wait_template: >-
@@ -593,7 +593,7 @@ automation:
              or now() - (states('button.home_user_panic') | as_datetime) > timedelta(minutes=5) }}
       # a fresh countdown rather than escalating outright: whatever was lost, there
       # should still be a window to call it off.
-      - service: script.start_smoke_escalation
+      - action: script.start_smoke_escalation
         data:
           duration: "{{ 180 if is_state('binary_sensor.anybody_home', 'on') else 90 }}"
 
@@ -604,14 +604,14 @@ automation:
       stored_traces: 20
     # smoke in two rooms is not a cooking accident: skip the countdown. the threshold is
     # two of however many detectors exist, so adding one changes nothing here.
-    trigger:
-      - platform: numeric_state
+    triggers:
+      - trigger: numeric_state
         entity_id: sensor.smoke_detectors_in_alarm
         above: 1
     mode: single
-    action:
+    actions:
       # blocking: the escalation's steps and any failure land in this trace.
-      - service: script.escalate_smoke_alarm
+      - action: script.escalate_smoke_alarm
         data:
           # the switch, not the run record: no countdown on this path, so nothing has
           # elapsed between the decision and the action.
@@ -622,15 +622,15 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: timer.finished
         event_data:
           entity_id: timer.smoke_escalation
     mode: single
-    action:
+    actions:
       # blocking: the escalation's steps and any failure land in this trace.
-      - service: script.escalate_smoke_alarm
+      - action: script.escalate_smoke_alarm
         data:
           # what this countdown was stamped as, not what the switch says now.
           test_mode: "{{ is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
@@ -644,10 +644,10 @@ automation:
     # detector that went unavailable while in alarm (count already 0) and came back "off"
     # would never re-trigger it. attribute changes fire this, which is what the recovery
     # is: the count stays 0 while `unavailable` empties.
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.smoke_detectors_in_alarm
-    condition:
+    conditions:
       - condition: state
         entity_id: timer.smoke_escalation
         state: "active"
@@ -664,18 +664,18 @@ automation:
         value_template: >-
           {{ state_attr('sensor.smoke_detectors_in_alarm', 'unavailable_count') == 0 }}
     mode: single
-    action:
-      - service: timer.cancel
+    actions:
+      - action: timer.cancel
         target:
           entity_id: timer.smoke_escalation
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
             tag: "smoke-escalation"
       - delay:
           seconds: 1
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔥 Safety"
           message: >-
@@ -691,7 +691,7 @@ automation:
       # closes the warning the tenant got when the detector tripped.
       - if: "{{ not is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
         then:
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.notify_tenant
             data:
@@ -702,7 +702,7 @@ automation:
       # rehearsal still ends here.
       - if: "{{ is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
         then:
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.smoke_escalation_run_is_test
 
@@ -711,15 +711,15 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: ESCALATE_SMOKE_ALARM
     mode: single
-    action:
+    actions:
       # blocking: the escalation's steps and any failure land in this trace.
-      - service: script.escalate_smoke_alarm
+      - action: script.escalate_smoke_alarm
         data:
           # what this countdown was stamped as, not what the switch says now.
           test_mode: "{{ is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
@@ -732,13 +732,13 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: button.home_user_panic
         not_to:
           - "unknown"
           - "unavailable"
-    condition:
+    conditions:
       - condition: state
         entity_id: timer.smoke_escalation
         state: "active"
@@ -751,11 +751,11 @@ automation:
           {% set pressed = trigger.to_state.state | as_datetime %}
           {{ pressed is not none and now() - pressed < timedelta(seconds=60) }}
     mode: single
-    action:
-      - service: timer.cancel
+    actions:
+      - action: timer.cancel
         target:
           entity_id: timer.smoke_escalation
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -764,7 +764,7 @@ automation:
           seconds: 1
       # the prompt vanishing with nothing in its place reads as a bug. not a cancellation
       # message: the countdown stopped because help is already on its way.
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🚨 Safety"
           message: >-
@@ -776,7 +776,7 @@ automation:
       # is still holding a warning to be ready.
       - if: "{{ not is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
         then:
-          - service: script.turn_on
+          - action: script.turn_on
             target:
               entity_id: script.notify_tenant
             data:
@@ -786,7 +786,7 @@ automation:
                   Please evacuate.
       - if: "{{ is_state('input_boolean.smoke_escalation_run_is_test', 'on') }}"
         then:
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.smoke_escalation_run_is_test
 
@@ -795,15 +795,15 @@ automation:
     initial_state: true
     trace:
       stored_traces: 20
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: CANCEL_SMOKE_ESCALATION
     mode: single
-    action:
+    actions:
       # blocking: the cancel's steps and any failure land in this trace.
-      - service: script.cancel_smoke_escalation
+      - action: script.cancel_smoke_escalation
 
   # backstop for a switch left on by hand: forgotten, it would stamp a real fire as a
   # drill. clearing it mid-rehearsal is harmless, since the run record describes the
@@ -812,22 +812,22 @@ automation:
   - alias: "Disable Stale Smoke Escalation Test Mode"
     id: "5f8e2c31-4b7a-4e19-a6d8-9c0b3e5f7a24"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: input_boolean.smoke_escalation_test_mode
         to: "on"
         for:
           minutes: 5
       # restarts the 5 min window after each countdown, so a session of attempts keeps
       # its arming and a switch left on after the last one still lapses
-      - platform: state
+      - trigger: state
         entity_id: timer.smoke_escalation
         to: "idle"
         for:
           minutes: 5
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.smoke_escalation_test_mode
         state: "on"
@@ -838,11 +838,11 @@ automation:
         entity_id: timer.smoke_escalation
         state: "idle"
     mode: single
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.smoke_escalation_test_mode
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔥 Safety"
           message: "[Test] Smoke escalation test mode was left on and has been turned off."
@@ -859,15 +859,15 @@ automation:
   - alias: "Clear Stale Smoke Escalation Run Record"
     id: "6ac1d4db-1f41-48ee-acfd-f898aeef3f1b"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: timer.smoke_escalation
         to: "idle"
         for:
           minutes: 5
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-    condition:
+    conditions:
       - condition: state
         entity_id: input_boolean.smoke_escalation_run_is_test
         state: "on"
@@ -875,8 +875,8 @@ automation:
         entity_id: timer.smoke_escalation
         state: "idle"
     mode: single
-    action:
-      - service: input_boolean.turn_off
+    actions:
+      - action: input_boolean.turn_off
         target:
           entity_id: input_boolean.smoke_escalation_run_is_test
 
@@ -886,8 +886,8 @@ automation:
   - alias: "Show Smoke Escalation Live Activity"
     id: "185ad503-4de8-425b-823b-9eb7ebb28947"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type:
           - timer.started
           - timer.restarted
@@ -899,17 +899,17 @@ automation:
       # a countdown that ended while ha was down leaves a chronometer counting on the
       # lock screen with nothing behind it: timer.finished is fired during component
       # setup, before any automation has attached to hear it.
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
         id: "restart"
     mode: queued
-    action:
+    actions:
       - choose:
           - conditions: >-
               {{ trigger.id == 'timer'
                  and trigger.event.event_type in ['timer.started', 'timer.restarted'] }}
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   # the title can't change once started, but the run record is stamped first
                   title: "{{ '[Test] ' if is_state('input_boolean.smoke_escalation_run_is_test', 'on') else '' }}Smoke escalation"
@@ -930,7 +930,7 @@ automation:
                     url: /lovelace-main/security
           - conditions: "{{ trigger.id == 'timer' }}"
             sequence: &clear_live_activity
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   message: "clear_notification"
                   data:
@@ -947,19 +947,19 @@ automation:
     id: "f824d5f2-68bd-4315-b89f-5a1eeb279192"
     initial_state: true
     # any change, attributes included: membership lives in an attribute.
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.smoke_detectors_in_alarm
     variables:
       # an unavailable count sensor has no attributes, so default the list before counting.
       seen: "{{ (state_attr('sensor.smoke_detectors_in_alarm', 'detectors') or []) | count }}"
       expected: "{{ states('input_number.smoke_detectors_expected') | int(0) }}"
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ seen > expected }}"
     mode: single
-    action:
-      - service: input_number.set_value
+    actions:
+      - action: input_number.set_value
         target:
           entity_id: input_number.smoke_detectors_expected
         data:
@@ -974,8 +974,8 @@ automation:
     # 5 min, because the detectors are missing until the shelly integration sets up. the
     # same gap "Resume Smoke Escalation After Restart" waits out. a restart re-arms the
     # window rather than losing it: the sensor comes up unknown and transitions to on.
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.smoke_detectors_missing
         to: "on"
         for:
@@ -983,15 +983,15 @@ automation:
       # the state trigger only fires on the transition, so without this the reminder
       # would come once and then only again after a restart. 09:00, like the other
       # daily reminders.
-      - platform: time
+      - trigger: time
         at: "09:00:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.smoke_detectors_missing
         state: "on"
     mode: single
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Safety"
           message: >-
@@ -1009,14 +1009,14 @@ automation:
 
   - alias: "Enable Smoke Detector Testing Reminders"
     id: "6e3c5bfb-6830-4aa4-b70c-bd53db3b51a6"
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "01:00:00"
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ now().day == 10 }}"
-    action:
-      - service: input_boolean.turn_on
+    actions:
+      - action: input_boolean.turn_on
         target:
           entity_id:
             - input_boolean.kitchen_smoke_detector_reminder
@@ -1030,10 +1030,10 @@ automation:
         - binary_sensor.kitchen_smoke
         - binary_sensor.braai_room_smoke
         - binary_sensor.garage_smoke
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: "09:00:00"
-    action:
+    actions:
       - repeat:
           for_each: "{{ smoke_detectors }}"
           sequence:
@@ -1043,7 +1043,7 @@ automation:
                     {% set reminder_entity = repeat.item | replace('binary_sensor', 'input_boolean') ~ '_detector_reminder' %}
                     {{ is_state(reminder_entity,'on') }}
               then:
-                - service: notify.mobile_app_ceres
+                - action: notify.mobile_app_ceres
                   data:
                     title: "✅ Safety Check"
                     message: >-

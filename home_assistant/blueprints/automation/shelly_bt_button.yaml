@@ -38,8 +38,8 @@ blueprint:
       selector:
         text:
 
-trigger:
-  - platform: state
+triggers:
+  - trigger: state
     entity_id: !input event_entity_id
     # only trigger on the state
     to: null
@@ -47,14 +47,14 @@ trigger:
     # attribute: event_type
     # to: 'double_press'
 mode: queued
-action:
+actions:
   - variables:
       event: "{{ state_attr(trigger.entity_id, 'event_type') }}"
   - choose:
     - conditions:
         - "{{ event == 'press' }}"
       sequence:
-        - service: script.turn_on
+        - action: script.turn_on
           target:
             entity_id: script.toggle_light
           data:
@@ -64,7 +64,7 @@ action:
     - conditions:
         - "{{ event == 'double_press' }}"
       sequence:
-        - service: light.turn_on
+        - action: light.turn_on
           target:
             entity_id: !input light_entity_id
           data:
@@ -72,7 +72,7 @@ action:
     - conditions:
         - "{{ event == 'triple_press' }}"
       sequence:
-        - service: light.turn_on
+        - action: light.turn_on
           target:
             entity_id: !input light_entity_id
           data:

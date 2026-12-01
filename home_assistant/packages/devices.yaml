@@ -170,8 +170,8 @@ template:
         icon: mdi:harddisk
         unit_of_measurement: "%"
 
-  - trigger:
-      - platform: time_pattern
+  - triggers:
+      - trigger: time_pattern
         minutes: "/1"
     sensor:
       - name: Monitored Batteries
@@ -210,30 +210,30 @@ template:
 automation:
   - alias: "See Mobile Devices"
     id: "6a1a5829-c740-4965-972b-58ce80651de1"
-    trigger:
-      - platform: homeassistant
+    triggers:
+      - trigger: homeassistant
         event: start
-      - platform: time_pattern
+      - trigger: time_pattern
         minutes: "/15"
     # a start and /15 run can coincide and log a warning
     mode: restart
-    action:
+    actions:
       # https://companion.home-assistant.io/docs/notifications/notification-commands#request-location-updates
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "request_location_update"
-      - service: notify.mobile_app_rouve
+      - action: notify.mobile_app_rouve
         data:
           message: "request_location_update"
 
   - alias: "Shut Down Devices Before Loadshedding"
     id: "015daeee-a776-4220-b5cb-0f4949dde6a0"
     initial_state: false
-    trigger:
+    triggers:
       # https://www.home-assistant.io/docs/automation/trigger/#calendar-trigger
       # https://www.home-assistant.io/integrations/calendar/#automation
       # manual (fallback option)
-      - platform: calendar
+      - trigger: calendar
         entity_id: calendar.loadshedding
         event: start
         offset: "-00:05:00"
@@ -241,40 +241,40 @@ automation:
       # really need an offset option here
       # - platform: time
       #   at: sensor.loadshedding_start_time
-      - platform: template
+      - trigger: template
         value_template: >-
           {% set t = (states('sensor.loadshedding_start_time') | as_datetime | as_local - timedelta(minutes=5)).strftime('%Y-%d-%m %H:%M') %}
           {% set n = now().strftime('%Y-%d-%m %H:%M') %}
           {{ n == t }}
     mode: single
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ System"
           message: "Systems shutting down prior to loadshedding."
           data:
             group: "system-general"
             url: homeassistant://navigate/lovelace-system/devices
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.shutdown_all_remote_hosts
       - delay: "00:05:00"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.entertainment_off
 
   - alias: "Shut Down Gaia Notification"
     id: "ef1a7da7-d878-4456-a44c-9615b9712c2a"
     initial_state: false
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: sensor.loadshedding_start_time
     mode: single
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.gaia_active
         state: "on"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "Loadshedding"
           message: "⛔️ Shut Gaia down now!"
@@ -303,11 +303,11 @@ automation:
             | map(attribute='entity_id')
             | list
         }}
-    trigger:
+    triggers:
       # what if the server is down at this time? for now, we don't care: batteries might last till the next day and there's a flat battery check
-      platform: time
+      trigger: time
       at: "09:00:00"
-    condition: >-
+    conditions: >-
       {{
         expand(monitored_batteries)
           | map(attribute='state')
@@ -317,8 +317,8 @@ automation:
           | count
           > 0
       }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           # icon: https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-icon
           #       https://companion.home-assistant.io/docs/notifications/actionable-notifications/#icon-values
@@ -357,10 +357,10 @@ automation:
             | map(attribute='entity_id')
             | list
         }}
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.number_of_flat_batteries
-    condition: >-
+    conditions: >-
       {{
         expand(monitored_batteries)
           | map(attribute='state')
@@ -370,8 +370,8 @@ automation:
           | count
           > 0
       }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🪫 Batteries"
           message: >
@@ -399,14 +399,14 @@ automation:
             | map(attribute='entity_id')
             | list
         }}
-    trigger:
+    triggers:
       # what if the server is down at this time? for now, we don't care: batteries might last till the next day and there's a flat battery check
-      - platform: time
+      - trigger: time
         at: "09:00:00"
-    condition: >-
+    conditions: >-
       {{ monitored_batteries | count > 0 }}
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🪫 Batteries"
           message: >
@@ -444,19 +444,19 @@ automation:
           {% endif %}
         {% endfor %}
         {{ ns.devices | sort }}
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at:
           - "06:30"
           - "09:30"
           - "12:30"
           - "18:30"
           - "21:30"
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ unavailable_devices | count > 0 }}"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "⚠️ Unavailable Devices"
           message: >-
@@ -493,14 +493,14 @@ automation:
       # should ever pull a battery this far down.
       low_threshold: 30
       min_low_minutes: 3
-    trigger:
+    triggers:
       # battery_readings is one shared attribute covering every monitored battery, so this fires
       # whenever ANY one of them gets a new reading - not just the one that actually changed. The
       # repeat below must therefore filter itself down to whichever battery(ies) were just updated.
-      - platform: state
+      - trigger: state
         entity_id: sensor.monitored_batteries
         attribute: battery_readings
-    action:
+    actions:
       - repeat:
           for_each: "{{ state_attr('sensor.monitored_batteries', 'batteries') }}"
           sequence:
@@ -535,7 +535,7 @@ automation:
                        previous_reading.level < low_threshold and
                        minutes_previously_low >= min_low_minutes }}
               then:
-                - service: notify.mobile_app_ceres
+                - action: notify.mobile_app_ceres
                   data:
                     title: "🔋 Batteries"
                     message: >-
@@ -560,16 +560,16 @@ automation:
   - alias: "Device Batteries Replenished"
     id: "826653ed-bf83-454f-b335-36735e91e7c5"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: BATTERIES_REPLENISHED
-    action:
-      - service: button.press
+    actions:
+      - action: button.press
         target:
           entity_id: "{{ trigger.event.data.action_data.entity_id | replace('sensor.', 'button.') ~ '_replaced' }}"
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "🔋 Batteries"
           message: >-
@@ -589,15 +589,15 @@ automation:
   - alias: "Update Gaia Bluetooth Audio Connection Status"
     id: "84c4f680-4f0c-4ded-a42f-c931edaee154"
     initial_state: false
-    trigger:
-      - platform: webhook
+    triggers:
+      - trigger: webhook
         webhook_id: gaia_bluetooth_audio_connected
         local_only: true
         allowed_methods:
           - PUT
     mode: queued
-    action:
-      - service: "input_boolean.turn_{{ 'on' if (trigger.data['status'] | int) else 'off' }}"
+    actions:
+      - action: "input_boolean.turn_{{ 'on' if (trigger.data['status'] | int) else 'off' }}"
         data:
           entity_id: input_boolean.gaia_bluetooth_audio_connected
 
@@ -610,44 +610,44 @@ automation:
   - alias: "Update Gaia Audio Input In Use (Alt)"
     id: "1f9cf72d-7e49-46fd-96c4-b422b6e923af"
     initial_state: true
-    trigger:
+    triggers:
       # curl -s -X PUT http://<host>:<port>/api/webhook/gaia_audio_input_in_use_alt -d 'status=<on/off>'
-      - platform: webhook
+      - trigger: webhook
         webhook_id: gaia_audio_input_in_use_alt
         allowed_methods:
           - PUT
         local_only: true
     mode: queued
-    action:
-      - service: "input_boolean.turn_{{ trigger.data.status }}"
+    actions:
+      - action: "input_boolean.turn_{{ trigger.data.status }}"
         entity_id: input_boolean.gaia_audio_input_in_use_alt
 
   - alias: "Change On Air Status"
     id: "0e9a98bc-dba8-4354-8bad-87b44b50703a"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.on_air
     mode: single
-    action:
-      - service: "switch.turn_{{ 'on' if is_state('binary_sensor.on_air', 'on') else 'off' }}"
+    actions:
+      - action: "switch.turn_{{ 'on' if is_state('binary_sensor.on_air', 'on') else 'off' }}"
         entity_id: switch.office_on_air
 
   - alias: "Notify If Baby Monitor Status Changed"
     id: "27664018-432b-41c4-920d-88d05115f112"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: camera.baby_monitor_profile000
         to: "unavailable"
         id: "detected_off"
-      - platform: state
+      - trigger: state
         entity_id: camera.baby_monitor_profile000
         to: "unavailable"
         for:
           # same as for below
           minutes: 2
         id: "notify_off"
-      - platform: state
+      - trigger: state
         entity_id: camera.baby_monitor_profile000
         from: "unavailable"
         id: "detected_on"
@@ -656,12 +656,12 @@ automation:
     # one can make a binary sensor for the above to make that work the same
     # but then one still needs to pass in some parameters for the notify service for fields that aren't templatable
     # the other option is to make it a script, but it kind of has the same issues
-    action:
+    actions:
       - if:
           - condition: trigger
             id: "detected_off"
         then:
-          - service: input_boolean.turn_on
+          - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.baby_monitor_disconnected
         else:
@@ -669,7 +669,7 @@ automation:
               - condition: trigger
                 id: "notify_off"
             then:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ Devices"
                   message: "The baby monitor is offline."
@@ -690,7 +690,7 @@ automation:
                           # same as for above
                           minutes: 2
                 then:
-                  - service: notify.mobile_app_ceres
+                  - action: notify.mobile_app_ceres
                     data:
                       title: "⚠️ Devices"
                       message: "The baby monitor was offline."
@@ -698,7 +698,7 @@ automation:
                         group: "nursery"
                         url: homeassistant://navigate/lovelace-system/devices
                         tag: "nursery-status"
-              - service: input_boolean.turn_off
+              - action: input_boolean.turn_off
                 target:
                   entity_id: input_boolean.baby_monitor_disconnected
 
@@ -706,29 +706,29 @@ automation:
     id: "78f795e0-43a7-41ba-bf52-5e3cf271faa3"
     trace:
       stored_traces: 20
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.doorbell_online
         to: "off"
         id: "detected_off"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.doorbell_online
         to: "off"
         for:
           # same as for below
           minutes: 2
         id: "notify_off"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.doorbell_online
         to: "on"
         id: "detected_on"
     mode: queued
-    action:
+    actions:
       - if:
           - condition: trigger
             id: "detected_off"
         then:
-          - service: input_boolean.turn_on
+          - action: input_boolean.turn_on
             target:
               entity_id: input_boolean.doorbell_disconnected
         else:
@@ -736,7 +736,7 @@ automation:
               - condition: trigger
                 id: "notify_off"
             then:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "⚠️ Devices"
                   message: "The doorbell is offline."
@@ -757,7 +757,7 @@ automation:
                           # same as for above
                           minutes: 2
                 then:
-                  - service: notify.mobile_app_ceres
+                  - action: notify.mobile_app_ceres
                     data:
                       title: "⚠️ Devices"
                       message: "The doorbell was offline."
@@ -765,6 +765,6 @@ automation:
                         group: "doorbell"
                         url: homeassistant://navigate/lovelace-system/devices
                         tag: "doorbell-status"
-              - service: input_boolean.turn_off
+              - action: input_boolean.turn_off
                 target:
                   entity_id: input_boolean.doorbell_disconnected

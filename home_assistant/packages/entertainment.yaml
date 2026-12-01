@@ -36,15 +36,15 @@ media_player:
       - media_player.living_room
     commands:
       turn_on:
-        service: script.entertainment_apple_tv_on
+        action: script.entertainment_apple_tv_on
       turn_off:
-        service: script.entertainment_off
+        action: script.entertainment_off
       volume_up:
-        service: script.hk_3380_vol_up
+        action: script.hk_3380_vol_up
       volume_down:
-        service: script.hk_3380_vol_down
+        action: script.hk_3380_vol_down
       volume_mute:
-        service: script.hk_3380_mute
+        action: script.hk_3380_mute
   - platform: shairport_sync
     name: Main Bedroom
     topic: shairport-sync/main-bedroom
@@ -55,11 +55,11 @@ media_player:
       - media_player.main_bedroom
     commands:
       turn_on:
-        service: switch.turn_on
+        action: switch.turn_on
         target:
           entity_id: switch.tivoli_audio
       turn_off:
-        service: switch.turn_off
+        action: switch.turn_off
         target:
           entity_id: switch.tivoli_audio
     attributes:
@@ -89,75 +89,75 @@ script:
   entertainment_apple_tv_on:
     mode: single
     sequence:
-      - service: input_select.select_option
+      - action: input_select.select_option
         target:
           entity_id: input_select.selected_remote
         data:
           option: Apple TV
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.samsung_tv_power_on
       - delay: "00:00:01"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.hk_3380_power_on
       - delay: "00:00:01"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.hk_3380_vid1
       - delay: "00:00:01"
       # this will also trigger automation "Turn Audio On When Apple TV Turned On"
       # either just call this and set the input select, while the automation does the rest,
       # or disable and re-enable the automation in this script
       # (or just ignore it, because it's probably harmless)
-      - service: remote.send_command
+      - action: remote.send_command
         data:
           entity_id: remote.living_room
           command: turn_on
       - delay: "00:00:05"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.samsung_tv_hdmi2
 
   entertainment_satellite_on:
     mode: single
     sequence:
-      - service: input_select.select_option
+      - action: input_select.select_option
         target:
           entity_id: input_select.selected_remote
         data:
           option: Satellite
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.samsung_tv_power_on
       - delay: "00:00:01"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.hk_3380_power_on
       - delay: "00:00:01"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.hk_3380_vid1
       - delay: "00:00:01"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.dstv_power
       - delay: "00:00:05"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.samsung_tv_hdmi1
       # if we're streaming music, for example, pause as to not waste internet bandwidth
       # (however little it may be; it's the principle, and a playing atv will not turn off either)
       - condition: state
         entity_id: media_player.living_room
         state: "playing"
-      - service: media_player.media_pause
+      - action: media_player.media_pause
         target:
           entity_id: media_player.living_room
 
   entertainment_off:
     mode: single
     sequence:
-      - service: input_select.select_option
+      - action: input_select.select_option
         target:
           entity_id: input_select.selected_remote
         data:
           option: Audio
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.samsung_tv_power_off
       - delay: "00:00:01"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.hk_3380_power_off
       # state is idle when not playing or off (suspended)
       # in that case, just let it turn off automatically
@@ -166,7 +166,7 @@ script:
         value_template: >-
           {{ states("media_player.living_room") in ["playing", "paused"] }}
       # https://github.com/postlund/pyatv/blob/master/pyatv/interface.py
-      - service: remote.send_command
+      - action: remote.send_command
         data:
           entity_id: remote.living_room
           command: turn_off
@@ -182,33 +182,33 @@ script:
               {{ state == "off" or (state == "paused" and (now() - last_changed).total_seconds() >= 600) }}
         then:
           # blocking call
-          - service: script.entertainment_apple_tv_on
+          - action: script.entertainment_apple_tv_on
           - delay: "00:00:05"
           # select a user profile
-          - service: script.turn_on
+          - action: script.turn_on
             entity_id: script.apple_tv_ok
-      - service: media_player.select_source
+      - action: media_player.select_source
         target:
           entity_id: media_player.living_room
         data:
           source: "Radio Paradise Mk2"
       - delay: "00:00:05"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.apple_tv_play_pause
 
 automation:
   - alias: "Turn Audio On When Apple TV Turned On"
     id: "7c3646d2-8fe8-4378-a6f5-979e16cc40ff"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: media_player.living_room
         from: "off"
-      - platform: state
+      - trigger: state
         entity_id: media_player.living_room
         from: "paused"
     mode: single
-    condition:
+    conditions:
       - condition: or
         conditions:
           - condition: template
@@ -219,13 +219,13 @@ automation:
             value_template: >
               {{ trigger.from_state.state == 'paused' and
                  (now() - trigger.from_state.last_changed).total_seconds() >= 600 }}
-    action:
-      - service: script.turn_on
+    actions:
+      - action: script.turn_on
         entity_id: script.samsung_tv_power_on
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.hk_3380_power_on
       - delay: "00:00:05"
-      - service: script.turn_on
+      - action: script.turn_on
         entity_id: script.samsung_tv_hdmi2
 
   # todo: turn off amp (only possible if we know whether both the apple tv and decoder is idle)
@@ -233,19 +233,19 @@ automation:
   - alias: "Turn Off Main Bedroom Media Player When Idle"
     id: "f1f1a138-2f7a-46e9-8beb-2265f6fd5b70"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: media_player.main_bedroom_universal
         to: "idle"
         not_from: "unavailable"
         for:
           minutes: 5
-      - platform: state
+      - trigger: state
         entity_id: media_player.main_bedroom_universal
         to: "paused"
         for:
           minutes: 30
     mode: single
-    action:
-      - service: media_player.turn_off
+    actions:
+      - action: media_player.turn_off
         entity_id: media_player.main_bedroom_universal

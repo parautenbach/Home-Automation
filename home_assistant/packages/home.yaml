@@ -1956,6 +1956,38 @@ automation:
             group: "nursery"
             tag: "nursery"
             url: homeassistant://navigate/lovelace-main/baby
+            actions:
+              - action: "UNMUTE_NURSERY_MOTION"
+                title: "Unmute"
+                icon: "sfsymbols:bell"
+
+  - alias: "Unmute Nursery Motion Alerts From Alert Action"
+    id: "0941c98a-75b5-400e-867c-0dd345798308"
+    initial_state: true
+    triggers:
+      - trigger: event
+        event_type: mobile_app_notification_action
+        event_data:
+          action: UNMUTE_NURSERY_MOTION
+    actions:
+      - action: automation.turn_on
+        target:
+          entity_id: automation.notify_when_motion_detected_in_the_nursery
+      - action: notify.mobile_app_ceres
+        data:
+          title: "🧸 Nursery"
+          message: >-
+            {% from 'security.jinja' import get_ha_actor %}
+            {% set actor = get_ha_actor(trigger.event.context) %}
+            Motion alerts unmuted{{ ' by ' ~ actor if actor else '' }}.
+          data:
+            group: "nursery"
+            tag: "nursery"
+            url: homeassistant://navigate/lovelace-main/baby
+            actions:
+              - action: "MUTE_NURSERY_MOTION"
+                title: "Mute"
+                icon: "sfsymbols:bell.slash"
 
   # the alert above is switched off by hand when one of us settles her in the room, where our
   # own movement sets it off

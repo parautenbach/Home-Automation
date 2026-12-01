@@ -142,10 +142,10 @@ light_with_timer:
     action: toggle
     haptic: light
   double_tap_action:
-    action: call-service
+    action: perform-action
     haptic: medium
-    service: script.turn_on_light_and_timer
-    service_data:
+    perform_action: script.turn_on_light_and_timer
+    data:
       light: "[[[ return entity.entity_id; ]]]"
       duration: "00:03:00"
   hold_action:
@@ -226,16 +226,16 @@ rgb_light:
           - color: var(--state-unavailable-color)
   tap_action:
     haptic: light
-    action: call-service
-    service: script.toggle_light
-    service_data:
+    action: perform-action
+    perform_action: script.toggle_light
+    data:
       light: "[[[ return entity.entity_id; ]]]"
       profile: "[[[ return variables.profile; ]]]"
   double_tap_action:
-    action: call-service
+    action: perform-action
     haptic: medium
-    service: script.force_on_smart_bulb
-    service_data:
+    perform_action: script.force_on_smart_bulb
+    data:
       light: "[[[ return entity.entity_id; ]]]"
   hold_action:
     action: more-info
@@ -283,16 +283,16 @@ rgb_light_with_timer:
           - color: var(--state-unavailable-color)
   tap_action:
     haptic: light
-    action: call-service
-    service: script.toggle_light
-    service_data:
+    action: perform-action
+    perform_action: script.toggle_light
+    data:
       light: "[[[ return entity.entity_id; ]]]"
       profile: "[[[ return typeof(variables.profile) !== 'undefined' ? variables.profile : 'low_tp_link_rgb'; ]]]"
   double_tap_action:
     haptic: medium
-    action: call-service
-    service: script.toggle_light
-    service_data:
+    action: perform-action
+    perform_action: script.toggle_light
+    data:
       light: "[[[ return entity.entity_id; ]]]"
       profile: "[[[ return typeof(variables.security_profile) !== 'undefined' ? variables.security_profile : 'bright_tp_link_rgb'; ]]]"
   hold_action:
@@ -320,10 +320,10 @@ basic_small:
       - grid-template-columns: 1fr 1fr  # 4fr 5fr
 light_preset:
   tap_action:
-    action: call-service
+    action: perform-action
     haptic: light
-    service: light.turn_on
-    service_data:
+    perform_action: light.turn_on
+    data:
       entity_id: entity
       profile: "[[[ return variables.profile; ]]]"
 cover:
@@ -390,10 +390,10 @@ cover:
     action: toggle
     haptic: light
   hold_action:
-    action: call-service
+    action: perform-action
     haptic: heavy
-    service: timer.start
-    service_data:
+    perform_action: timer.start
+    data:
       entity_id: "[[[ return variables.timer_entity; ]]]"
       duration: "00:10:00"
 devices_common:
@@ -425,10 +425,10 @@ shutdown:
     card:
       - font-size: 12px
   hold_action:
-    action: call-service
+    action: perform-action
     haptic: heavy
-    service: script.shutdown_remote_host
-    service_data:
+    perform_action: script.shutdown_remote_host
+    data:
       name: "[[[ return entity.attributes.friendly_name; ]]]"
       host: "[[[ return entity.attributes.friendly_name.toLowerCase(); ]]]"  # must match .ssh/config
     confirmation:
@@ -444,10 +444,10 @@ restart:
     card:
       - font-size: 12px
   double_tap_action:
-    action: call-service
+    action: perform-action
     haptic: medium
-    service: switch.turn_on
-    service_data:
+    perform_action: switch.turn_on
+    data:
       entity_id: "[[[ return variables.switch_entity; ]]]"
     confirmation:
       text: "[[[ return `Are you sure you want to restart the ${variables.name.toLowerCase()} device?`; ]]]"
@@ -478,10 +478,10 @@ remote:
             }
           ]]]
   tap_action:
-    action: call-service
+    action: perform-action
     haptic: light
-    service: input_select.select_option
-    service_data:
+    perform_action: input_select.select_option
+    data:
       entity_id: input_select.selected_remote
       option: "[[[ return variables.selection; ]]]"
 pollen:
@@ -622,10 +622,10 @@ climate_fan:
   size: 80%
   show_name: false
   tap_action:
-    action: call-service
+    action: perform-action
     haptic: light
-    service: climate.set_fan_mode
-    service_data:
+    perform_action: climate.set_fan_mode
+    data:
       entity_id: entity
       fan_mode: "[[[ return variables.fan_mode; ]]]"
   styles:

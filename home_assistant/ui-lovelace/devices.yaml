@@ -179,9 +179,9 @@ cards:
       tap_action:
         action: none
       hold_action:
-        action: call-service
+        action: perform-action
         haptic: heavy
-        service: script.shutdown_all_remote_hosts
+        perform_action: script.shutdown_all_remote_hosts
         confirmation:
           text: "[[[ return `Are you sure you want to shut down all remote hosts?` ]]]"
     - type: horizontal-stack

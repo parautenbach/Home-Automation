@@ -365,8 +365,8 @@ cards:
             name: "Kitchen"
             entity: binary_sensor.kitchen_smoke
             tap_action:
-              action: call-service
-              service: shell_command.mute_smoke_alarm
+              action: perform-action
+              perform_action: shell_command.mute_smoke_alarm
               data:
                 host: shellyplussmoke-64b7080b93a4
           - type: custom:button-card
@@ -374,8 +374,8 @@ cards:
             name: "Braai Room"
             entity: binary_sensor.braai_room_smoke
             tap_action:
-              action: call-service
-              service: shell_command.mute_smoke_alarm
+              action: perform-action
+              perform_action: shell_command.mute_smoke_alarm
               data:
                 host: shellyplussmoke-a0a3b3b861d0
           - type: custom:button-card
@@ -383,8 +383,8 @@ cards:
             name: "Garage"
             entity: binary_sensor.garage_smoke
             tap_action:
-              action: call-service
-              service: shell_command.mute_smoke_alarm
+              action: perform-action
+              perform_action: shell_command.mute_smoke_alarm
               data:
                 host: shellyplussmoke-a0a3b35c5694
           # todo: mute flood detector

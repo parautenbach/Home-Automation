@@ -102,10 +102,10 @@ cards:
                             - color: rgb(255, 0, 0)
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.samsung_tv_power
                       - type: entity-button
                         entity: script.samsung_tv_hdmi
@@ -132,9 +132,9 @@ cards:
                         show_name: false
                         icon: mdi:apple
                         tap_action:
-                          action: call-service
-                          service: script.turn_on
-                          service_data:
+                          action: perform-action
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.samsung_tv_hdmi2
                       - type: custom:button-card
                         template: old_colors
@@ -143,9 +143,9 @@ cards:
                         show_name: false
                         icon: mdi:set-top-box
                         tap_action:
-                          action: call-service
-                          service: script.turn_on
-                          service_data:
+                          action: perform-action
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.samsung_tv_hdmi1
                   # this is a hack, because the state switch card "bleeds" the next setting at the bottom
                   # trying to improve this with card-mod seemed didn't help
@@ -170,10 +170,10 @@ cards:
                           icon:
                             - color: rgb(255, 0, 0)
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_power_on
                       - type: custom:button-card
                         template: old_colors
@@ -181,10 +181,10 @@ cards:
                         aspect_ratio: 3.2
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_power_off
                   - type: horizontal-stack
                     cards:
@@ -207,10 +207,10 @@ cards:
                           source: >
                             [[[ return `<ha-icon icon="mdi:numeric-1" style="color: var(--state-icon-color);"></ha-icon>` ]]]
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vid1
                       - type: custom:button-card
                         template: old_colors
@@ -218,10 +218,10 @@ cards:
                         show_name: false
                         size: 45%
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vid2
                         styles:
                           grid:
@@ -252,46 +252,46 @@ cards:
                         entity: script.hk_3380_vol_down
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vol_down
                         hold_action:
                           repeat: 200
-                          action: call-service
+                          action: perform-action
                           haptic: selection
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vol_down
                         double_tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: medium
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vol_down_minus_5
                       - type: custom:button-card
                         template: old_colors
                         entity: script.hk_3380_vol_up
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vol_up
                         hold_action:
                           repeat: 200
-                          action: call-service
+                          action: perform-action
                           haptic: selection
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vol_up
                         double_tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: medium
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_vol_up_plus_5
                       - type: custom:button-card
                         entity: script.hk_3380_mute
@@ -300,10 +300,10 @@ cards:
                           icon:
                             - color: rgb(255, 0, 0)
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.hk_3380_mute
                   # this is a hack
                   - type: horizontal-stack
@@ -321,10 +321,10 @@ cards:
                         aspect_ratio: 3.2
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.apple_tv_menu
                       - type: custom:button-card
                         template: old_colors
@@ -332,22 +332,22 @@ cards:
                         aspect_ratio: 3.2
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.apple_tv_home
                         double_tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.apple_tv_home_double_press
                         hold_action:
-                          action: call-service
+                          action: perform-action
                           haptic: medium
-                          service: remote.send_command
-                          service_data:
+                          perform_action: remote.send_command
+                          data:
                             entity_id: remote.living_room
                             command: home_hold
                   - type: horizontal-stack
@@ -448,10 +448,10 @@ cards:
                             - color: rgb(255, 0, 0)
                         show_name: false
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.dstv_power
                       - type: entity-button
                         entity: script.dstv_up
@@ -572,10 +572,10 @@ cards:
                           icon:
                             - color: rgb(255, 0, 0)
                         tap_action:
-                          action: call-service
+                          action: perform-action
                           haptic: light
-                          service: script.turn_on
-                          service_data:
+                          perform_action: script.turn_on
+                          data:
                             entity_id: script.dstv_mute
                   - type: horizontal-stack
                     cards:

@@ -91,13 +91,13 @@ cards:
                   return Math.round(b ? (b/255)* 100 : 0) + "%";
                 ]]]
             tap_action:
-              action: call-service
-              service: script.toggle_bedlamps
+              action: perform-action
+              perform_action: script.toggle_bedlamps
             double_tap_action:
               haptic: medium
-              action: call-service
-              service: script.toggle_light
-              service_data:
+              action: perform-action
+              perform_action: script.toggle_light
+              data:
                 light: "[[[ return entity.entity_id; ]]]"
                 profile: bright_shelly_duo
           # - type: custom:button-card
@@ -185,10 +185,10 @@ cards:
             entity: light.kitchen_counter
             tap_action:
               haptic: light
-              action: call-service
+              action: perform-action
               # not light.toggle: with two entities it flips each one independently, so counters
               # that are out of sync stay out of sync – drive both to the opposite of the kitchen's state
-              service: "[[[ return entity.state === 'on' ? 'light.turn_off' : 'light.turn_on'; ]]]"
+              perform_action: "[[[ return entity.state === 'on' ? 'light.turn_off' : 'light.turn_on'; ]]]"
               data:
                 entity_id:
                   - light.kitchen_counter
@@ -379,10 +379,10 @@ cards:
             name: Rouvé
             entity: cover.garage_doors_lhs
             double_tap_action:
-              action: call-service
+              action: perform-action
               haptic: medium
-              service: script.close_garage_door_and_main_gate
-              service_data:
+              perform_action: script.close_garage_door_and_main_gate
+              data:
                 garage_door: "[[[ return entity.entity_id; ]]]"
           - type: custom:button-card
             template:
@@ -390,10 +390,10 @@ cards:
             name: Gate
             entity: cover.main_gate
             double_tap_action:
-              action: call-service
+              action: perform-action
               haptic: medium
-              service: script.turn_on
-              service_data:
+              perform_action: script.turn_on
+              data:
                 entity_id: script.open_pedestrian_gap
           - type: custom:button-card
             template:
@@ -403,10 +403,10 @@ cards:
             name: Pieter
             entity: cover.garage_doors_rhs
             double_tap_action:
-              action: call-service
+              action: perform-action
               haptic: medium
-              service: script.close_garage_door_and_main_gate
-              service_data:
+              perform_action: script.close_garage_door_and_main_gate
+              data:
                 garage_door: "[[[ return entity.entity_id; ]]]"
       - type: custom:swipe-card
         parameters:

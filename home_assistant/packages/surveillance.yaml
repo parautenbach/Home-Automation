@@ -272,7 +272,7 @@ script:
     sequence:
       # - variables:
       #     camera_entity_id: camera.security_camera
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: input_datetime.security_camera_last_clip
         data:
@@ -290,10 +290,10 @@ script:
       #     filename: '/tmp/{{ camera_entity_id }}_{{ now().strftime("%Y%m%d-%H%M%S") }}.mp4'
       #     duration: 10
       # blocking call: ha will time out after 60 seconds!
-      - service: shell_command.record_security_camera_clip
+      - action: shell_command.record_security_camera_clip
       # would love to get rid of this. maybe watch for an updated timestamp on the file?
       - delay: "00:00:05"
-      - service: shell_command.copy_last_video_clip
+      - action: shell_command.copy_last_video_clip
   security_camera_create_snapshot:
     # https://www.reddit.com/r/homeassistant/comments/9fz5e4/show_the_x_most_recent_pictures_in_a_directory/e69alpc/
     mode: queued
@@ -318,12 +318,12 @@ script:
             - wait_template: "{{ is_state('light.foyer', 'on') }}"
               timeout:
                 seconds: 1
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: input_datetime.security_camera_last_snapshot
         data:
           datetime: "{{ now() }}"
-      - service: camera.snapshot
+      - action: camera.snapshot
         # https://github.com/home-assistant/core/issues/40241
         # entity_id: camera.security_camera
         target:
@@ -334,7 +334,7 @@ script:
           # filename: '/tmp/{{ entity_id.entity_id }}_{{ now().strftime("%Y%m%d-%H%M%S") }}.jpg'
           # filename: '/tmp/camera.security_camera_{{ now().strftime("%Y%m%d-%H%M%S") }}.jpg'
           filename: '/tmp/{{ camera_entity_id }}_{{ now().strftime("%Y%m%d-%H%M%S") }}.jpg'
-      - service: shell_command.copy_last_security_camera_snapshot_image
+      - action: shell_command.copy_last_security_camera_snapshot_image
   take_snapshot:
     fields:
       camera_entity:
@@ -348,7 +348,7 @@ script:
       - variables:
           timestamp: "{{ now().strftime('%Y%m%d-%H%M%S') }}"
           filename: "/config/www/gallery/{{ subdirectory }}/{{ camera_entity }}_{{ timestamp }}.jpg"
-      - service: camera.snapshot
+      - action: camera.snapshot
         target:
           entity_id: "{{ camera_entity }}"
         data:
@@ -357,7 +357,7 @@ script:
         # https://github.com/rroller/dahua/pull/758
         # ha's own 10 s snapshot timeout still raises; the pr doesn't cover it, but the copy still runs
         continue_on_error: true
-      - service: shell_command.copy_last_snapshot_image
+      - action: shell_command.copy_last_snapshot_image
         data:
           subdirectory: "{{ subdirectory }}"
           camera_entity: "{{ camera_entity }}"
@@ -366,12 +366,12 @@ automation:
   - alias: "Take Foyer Motion Snapshots"
     id: "e160923e-daf9-417d-9561-174feb2cd350"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.foyer_motion_homebridge
       to: "on"
     mode: queued
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.anybody_home
         state: "off"
@@ -379,13 +379,13 @@ automation:
         value_template: >-
           {# prevent the action of the light turning off after the last trigger to trigger the motion sensor again immediately #}
           {{ (utcnow() - states.light.foyer.last_changed).seconds >= 1 }}
-    action:
+    actions:
       # blocking call
-      - service: script.security_camera_create_snapshot
+      - action: script.security_camera_create_snapshot
       - condition: state
         entity_id: group.security_automations
         state: "on"
-      - service: notify.family
+      - action: notify.family
         data:
           title: "⚠️ Security"
           message: "Motion detected!"
@@ -413,12 +413,12 @@ automation:
   - alias: "Foyer Motion Detected Last"
     id: "ef364d58-2cb7-4d5b-8e96-8724c132365a"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.foyer_motion_homebridge
       to: "on"
-    action:
-      - service: input_datetime.set_datetime
+    actions:
+      - action: input_datetime.set_datetime
         entity_id: input_datetime.foyer_motion_detected_last
         data:
           datetime: "{{ now() }}"
@@ -427,11 +427,11 @@ automation:
     id: "a3e56532-e1e9-42a1-9371-bfe2ad04c2af"
     # only at night though
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.foyer_motion_homebridge
       to: "on"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.anybody_home
         state: "off"
@@ -452,11 +452,11 @@ automation:
           - condition: state
             entity_id: binary_sensor.low_light
             state: "on"
-    action:
-      - service: scene.turn_on
+    actions:
+      - action: scene.turn_on
         target:
           entity_id: scene.inside_security_lights
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.action_light_group_timers
         data:
@@ -467,45 +467,45 @@ automation:
   - alias: "Motion Indicator On"
     id: "3cd46514-8bea-4d73-9625-ae4487cca15d"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.foyer_motion_detected
       to: "on"
-    action:
-      - service: light.turn_on
+    actions:
+      - action: light.turn_on
         entity_id: light.led
 
   - alias: "Motion Indicator Off"
     id: "4e7d3f9b-e91a-46d9-afc3-83f40ee90636"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: binary_sensor.foyer_motion_detected
       to: "off"
-    action:
-      - service: light.turn_off
+    actions:
+      - action: light.turn_off
         entity_id: light.led
 
   - alias: "Blink Motion Indicator While Recording"
     id: "8daef3c1-2edf-4fc0-b687-3df4f782c348"
     initial_state: true
-    trigger:
-      platform: state
+    triggers:
+      trigger: state
       entity_id: script.security_camera_record_clip
       to: "on"
     mode: single
-    action:
+    actions:
       # stop motion indicator
-      - service: automation.turn_off
+      - action: automation.turn_off
         entity_id: automation.motion_indicator_on
       # blink
       - repeat:
           sequence:
-            - service: light.turn_on
+            - action: light.turn_on
               entity_id: light.led
             - delay:
                 milliseconds: 500
-            - service: light.turn_off
+            - action: light.turn_off
               entity_id: light.led
             - delay:
                 milliseconds: 500
@@ -514,28 +514,28 @@ automation:
               entity_id: script.security_camera_record_clip
               state: "off"
       # resume motion indicator
-      - service: automation.turn_on
+      - action: automation.turn_on
         entity_id: automation.motion_indicator_on
 
   - alias: "Update Security Camera Snapshot Gallery"
     id: "41ab0956-cd7b-498d-bf4c-bce81da3c5a3"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.tmp
         attribute: number_of_files
     mode: queued
-    action:
-      - service: shell_command.sync_snapshots
-      - service: shell_command.trim_snapshots
+    actions:
+      - action: shell_command.sync_snapshots
+      - action: shell_command.trim_snapshots
 
   - alias: "Track Motion At Doorbell"
     id: "bec7c2b6-265a-41b1-80c8-48a999f65d35"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: binary_sensor.doorbell_motion_detected
         to: "on"
     mode: single
-    condition:
+    conditions:
       # not too rapidly
       - condition: template
         value_template: "{{ now() - this.attributes.last_triggered >= timedelta(seconds=10) }}"
@@ -560,9 +560,9 @@ automation:
           - condition: state
             entity_id: binary_sensor.anybody_home
             state: "off"
-    action:
+    actions:
       # non-blocking call
-      - service: script.turn_on
+      - action: script.turn_on
         target:
           entity_id: script.take_snapshot
         data:
@@ -572,9 +572,9 @@ automation:
 
   - alias: "Trim Doorbell Snapshots"
     id: "e774768f-f464-4c34-8ed4-7e7c31d50804"
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         hours: "/1"
     mode: single
-    action:
-      - service: shell_command.trim_doorbell_snapshots
+    actions:
+      - action: shell_command.trim_doorbell_snapshots

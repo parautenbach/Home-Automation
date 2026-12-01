@@ -497,8 +497,8 @@ cards:
         icon_tap_action:
           action: none
         hold_action:
-          action: call-service
-          service: button.press
+          action: perform-action
+          perform_action: button.press
           target:
             entity_id: button.home_user_panic
           confirmation:

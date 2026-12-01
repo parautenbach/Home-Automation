@@ -64,8 +64,8 @@ cards:
           # - entity: binary_sensor.baby_monitor_sound_alarm
           - entity: camera.baby_monitor_profile000
             tap_action:
-              action: call-service
-              service: onvif.ptz
+              action: perform-action
+              perform_action: onvif.ptz
               data:
                 entity_id: camera.baby_monitor_profile000
                 pan: LEFT
@@ -77,8 +77,8 @@ cards:
             icon: mdi:arrow-left
           - entity: camera.baby_monitor_profile000
             tap_action:
-              action: call-service
-              service: onvif.ptz
+              action: perform-action
+              perform_action: onvif.ptz
               data:
                 entity_id: camera.baby_monitor_profile000
                 tilt: UP
@@ -90,8 +90,8 @@ cards:
             icon: mdi:arrow-up
           - entity: camera.baby_monitor_profile000
             tap_action:
-              action: call-service
-              service: onvif.ptz
+              action: perform-action
+              perform_action: onvif.ptz
               data:
                 entity_id: camera.baby_monitor_profile000
                 pan: RIGHT
@@ -103,8 +103,8 @@ cards:
             icon: mdi:arrow-right
           - entity: camera.baby_monitor_profile000
             tap_action:
-              action: call-service
-              service: onvif.ptz
+              action: perform-action
+              perform_action: onvif.ptz
               data:
                 entity_id: camera.baby_monitor_profile000
                 tilt: DOWN
@@ -117,8 +117,8 @@ cards:
           # blocking call
           - entity: script.take_snapshot
             tap_action:
-              action: call-service
-              service: script.take_snapshot
+              action: perform-action
+              perform_action: script.take_snapshot
               data:
                 camera_entity_id: camera.baby_monitor_profile000
                 subdirectory: "baby_monitor"

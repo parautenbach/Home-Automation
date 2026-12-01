@@ -69,8 +69,8 @@ cards:
           # blocking call
           - entity: script.take_snapshot
             tap_action:
-              action: call-service
-              service: script.take_snapshot
+              action: perform-action
+              perform_action: script.take_snapshot
               data:
                 camera_entity_id: camera.doorbell
                 subdirectory: "doorbell"
@@ -130,8 +130,8 @@ cards:
         icon_tap_action:
           action: none
         hold_action:
-          action: call-service
-          service: button.press
+          action: perform-action
+          perform_action: button.press
           target:
             entity_id: button.home_user_panic
           confirmation:
@@ -415,10 +415,10 @@ cards:
         icon_tap_action:
           action: none
         hold_action:
-          action: call-service
+          action: perform-action
           # the script, not timer.cancel: it also clears the prompt, confirms what was
           # called off, and ends a rehearsal cleanly.
-          service: script.cancel_smoke_escalation
+          perform_action: script.cancel_smoke_escalation
           confirmation:
             text: "This will stop the smoke alarm from raising a panic. The security company will not be alerted. Are you sure?"
       - type: horizontal-stack
@@ -678,21 +678,21 @@ cards:
           - binary_sensor.foyer_motion_detected
           - entity: script.security_camera_create_snapshot
             tap_action:
-              action: call-service
-              service: script.turn_on
-              service_data:
+              action: perform-action
+              perform_action: script.turn_on
+              data:
                 entity_id: script.security_camera_create_snapshot
           - entity: script.security_camera_record_clip
             tap_action:
-              action: call-service
-              service: script.turn_on
-              service_data:
+              action: perform-action
+              perform_action: script.turn_on
+              data:
                 entity_id: script.security_camera_record_clip
           - entity: light.foyer
             tap_action:
-              action: call-service
-              service: script.toggle_light
-              service_data:
+              action: perform-action
+              perform_action: script.toggle_light
+              data:
                 light: light.foyer
                 profile: bright_tp_link_rgb
           - group.security_automations

@@ -66,11 +66,11 @@ script:
       profile:
         description: "A light profile"
     sequence:
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Testing"
           message: "Test: '{{ profile }}'"
-      - service: light.turn_on
+      - action: light.turn_on
         target:
           entity_id: light.foyer
         data:
@@ -79,7 +79,7 @@ script:
 
   test_nav:
     sequence:
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "Test"
           message: "Navigate"
@@ -100,12 +100,12 @@ script:
               - condition: template
                 value_template: "{{ param1 is not defined }}"
             sequence:
-              - service: persistent_notification.create
+              - action: persistent_notification.create
                 data:
                   title: "Testing"
                   message: "Test: no param"
         default:
-          - service: persistent_notification.create
+          - action: persistent_notification.create
             data:
               title: "Testing"
               message: "Test: '{{ param1 }}'"
@@ -114,7 +114,7 @@ script:
     sequence:
       - variables:
           camera_entity_id: camera.security_camera
-      - service: camera.snapshot
+      - action: camera.snapshot
         target:
           # https://github.com/home-assistant/core/issues/40241
           entity_id: "{{ camera_entity_id }}"
@@ -126,7 +126,7 @@ script:
 
   test_notification:
     sequence:
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script Context Test"
           message: >-
@@ -136,7 +136,7 @@ script:
 
   test_actionable_notification_action_data:
     sequence:
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: Test Action Data
           message: Testing
@@ -148,36 +148,36 @@ script:
               foo: "{{ states('input_boolean.test') }}"
               qux: "{{ ['foo', 'bar'] }}"
       - wait_for_trigger:
-          - platform: event
+          - trigger: event
             event_type: mobile_app_notification_action
             event_data:
               action: TEST
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script: Action Data 1"
           message: >-
             {{ wait.trigger }}
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script: Action Data 2"
           message: >-
             {{ wait.trigger.event }}
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script: Action Data 3"
           message: >-
             {{ wait.trigger.event.data }}
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script: Action Data 4"
           message: >-
             {{ wait.trigger.event.data.action_data.foo }}
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script: Action Data 5"
           message: >-
             {{ wait.trigger.event.data.action_data.qux | length }}
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Script: Action Data 6"
           message: >-
@@ -194,7 +194,7 @@ script:
         {% set get_active_zones_fn = get_active_zones | as_function %}
         {{ get_active_zones_fn('home', 'doors') }}
     sequence:
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "Active Zones Test"
           message: >-
@@ -211,7 +211,7 @@ script:
             group: "test"
   test_notification_formatting:
     sequence:
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "Formatting Test"
           message: >-
@@ -236,7 +236,7 @@ script:
   # https://companion.home-assistant.io/docs/notifications/live-activities/
   test_live_activity:
     sequence:
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "Live Activity Test"
           # hidden by the chronometer on ios
@@ -253,7 +253,7 @@ script:
             url: /lovelace-test/test
       - delay:
           seconds: 60
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           title: "Live Activity Test"
           # hidden by the chronometer on ios
@@ -271,11 +271,11 @@ script:
             url: /lovelace-test/test
       - delay:
           seconds: 60
-      - service: script.test_live_activity_clear
+      - action: script.test_live_activity_clear
 
   test_live_activity_clear:
     sequence:
-      - service: notify.mobile_app_ceres
+      - action: notify.mobile_app_ceres
         data:
           message: "clear_notification"
           data:
@@ -285,13 +285,13 @@ automation:
   - alias: "Handle Actionable Notification Action Data Event"
     id: "1a3eac29-c988-4117-a768-2fb940b546f6"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: mobile_app_notification_action
         event_data:
           action: TEST
-    action:
-      - service: persistent_notification.create
+    actions:
+      - action: persistent_notification.create
         data:
           title: "Automation: Action Data"
           message: >-
@@ -300,16 +300,16 @@ automation:
   - alias: "Battery Event Test"
     id: "af2a77e9-483f-4391-abe8-401c19c4baf0"
     initial_state: false
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: state_changed
     mode: single
-    condition:
+    conditions:
       - condition: template
         # https://www.home-assistant.io/docs/configuration/events/#state_changed
         value_template: "{{ trigger.event.data.entity_id in state_attr('sensor.monitored_batteries', 'batteries') }}"
-    action:
-      - service: system_log.write
+    actions:
+      - action: system_log.write
         data:
           message: "{{ trigger.event }}"
           level: debug
@@ -321,22 +321,22 @@ automation:
       #     data:
       #       group: "test"
       #       url: homeassistant://navigate/lovelace-system/devices
-      - service: persistent_notification.create
+      - action: persistent_notification.create
         data:
           title: "Batteries Test"
           message: "{{ trigger.event }}"
-      - service: automation.turn_off
+      - action: automation.turn_off
         target:
           entity_id: "{{ this.entity_id }}"
 
   - alias: "Test Trigger Context"
     id: "a91edab1-0b60-40c1-89fa-cdf8a8112bd4"
     initial_state: false
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         seconds: "/1"
-    action:
-      - service: persistent_notification.create
+    actions:
+      - action: persistent_notification.create
         data:
           title: "Automation Context Test"
           # one can look at this under the automation trace, actually... (one needs a unique id for the automation)
@@ -344,19 +344,19 @@ automation:
             {% from 'utilities.jinja' import get_triggered_by_details %}
             {% set triggered_by = get_triggered_by_details(this.context) %}
             {{ triggered_by ~ '\n\n context: ' ~ (context.id, context.parent_id, context.user_id) ~ '\n\n this.context: ' ~ (this.context.id, this.context.parent_id, this.context.user_id) ~ '\n\n states.context: ' ~ (states.context.id, states.context.parent_id, states.context.user_id) }}
-      - service: script.test_notification
-      - service: automation.turn_off
+      - action: script.test_notification
+      - action: automation.turn_off
         target:
           entity_id: "{{ this.entity_id }}"
 
   - alias: "Alarm Control Panel State Changes"
     id: "e4a1a7ac-27d1-430a-aec4-8047b32136de"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: alarm_control_panel.test
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "Alarm Control Panel Test"
           message: "{{ trigger.from_state.state }} → {{ trigger.to_state.state }}"
@@ -374,8 +374,8 @@ automation:
 
   - alias: "Test Shelly BLU Button Double Press"
     id: "63c6b6ad-03fd-42b1-a4e1-2173993f714d"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: event.button_1_new_button
         # only trigger on the state
         to: null
@@ -389,7 +389,7 @@ automation:
       #     device_id: 07ff6c37223aa846f993a0f60d0ca246
       #     event_class: button
       #     event_type: double_press
-    condition:
+    conditions:
       # - condition: state
       #   # templating not supported here
       #   entity_id: event.button_1_new_button
@@ -397,12 +397,12 @@ automation:
       #   state: double_press
       - condition: template
         value_template: "{{ state_attr(trigger.entity_id, 'event_type') == 'double_press' }}"
-    action:
+    actions:
       # - service: persistent_notification.create
       #   data:
       #     title: "Shelly BLU Button"
       #     message: "Double press detected!"
-      - service: light.toggle
+      - action: light.toggle
         target:
           entity_id: light.dining_room
 
@@ -424,21 +424,21 @@ automation:
   - alias: "Capture Nursery Frames For Sleep Eval"
     id: "dbc0fe41-5c0a-44da-865b-34569b678446"
     initial_state: false
-    trigger:
-      - platform: time_pattern
+    triggers:
+      - trigger: time_pattern
         minutes: "/5"
         id: "periodic"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "on"
         id: "motion"
-      - platform: state
+      - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
         to: "off"
         for:
           minutes: 10
         id: "still"
-    condition:
+    conditions:
       # nap and night windows, padded 15 min either side
       - condition: template
         value_template: >-
@@ -457,7 +457,7 @@ automation:
     # each snapshot opens an rtsp session (no onvif snapshot support), so never more than one
     mode: queued
     max: 3
-    action:
+    actions:
       # stay clear of the motion alert's own snapshot
       - if:
           - condition: trigger
@@ -472,7 +472,7 @@ automation:
                ((now() - states.binary_sensor.baby_monitor_motion_alarm.last_changed).total_seconds() / 60) | int }}
           context: >-
             {{ trigger.id }}_motion-{{ motion }}_still-{{ still_min }}_lit-{{ states('binary_sensor.nursery_lit') }}_sleep-{{ states('input_boolean.baby_sleep_mode') }}
-      - service: camera.snapshot
+      - action: camera.snapshot
         target:
           entity_id: camera.baby_monitor_profile000
         data:
@@ -482,11 +482,11 @@ automation:
   - alias: "Handle Config Entry Discovered Event"
     id: "8d645365-8043-4edf-a2e8-cb89c8c2dbb0"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type: config_entry_discovery
-    action:
-      - service: persistent_notification.create
+    actions:
+      - action: persistent_notification.create
         data:
           title: "Config Entry Discovered"
           message: >-

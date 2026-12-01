@@ -58,8 +58,8 @@ group:
       - switch.irrigation_rear_lawn
 
 template:
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: switch.irrigation_main
         variables:
           state: >-
@@ -136,32 +136,32 @@ template:
 automation:
   - alias: "Change Irrigation Schedule"
     id: "climate.living_room_ac"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.season
-      - platform: homeassistant
+      - trigger: homeassistant
         event: start
-    action:
+    actions:
       - if: "{{ is_state('sensor.season', 'winter') or is_state('sensor.season', 'autumn') }}"
         then:
-          - service: automation.turn_off
+          - action: automation.turn_off
             target:
               entity_id: automation.start_a_full_irrigation_cycle
         else:
-          - service: automation.turn_on
+          - action: automation.turn_on
             target:
               entity_id: automation.start_a_full_irrigation_cycle
       - if: "{{ is_state('sensor.season', 'summer') }}"
         then:
           # MtWtFss
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id:
                 - input_boolean.irrigation_tuesday
                 - input_boolean.irrigation_thursday
                 - input_boolean.irrigation_saturday
                 - input_boolean.irrigation_sunday
-          - service: input_boolean.turn_on
+          - action: input_boolean.turn_on
             target:
               entity_id:
                 - input_boolean.irrigation_monday
@@ -170,7 +170,7 @@ automation:
         # spring
         else:
           # MtwTfss
-          - service: input_boolean.turn_off
+          - action: input_boolean.turn_off
             target:
               entity_id:
                 - input_boolean.irrigation_tuesday
@@ -178,7 +178,7 @@ automation:
                 - input_boolean.irrigation_friday
                 - input_boolean.irrigation_saturday
                 - input_boolean.irrigation_sunday
-          - service: input_boolean.turn_on
+          - action: input_boolean.turn_on
             target:
               entity_id:
                 - input_boolean.irrigation_monday
@@ -188,25 +188,25 @@ automation:
     id: "3e5ed8f9-9620-4890-b424-f85317d578e4"
     variables:
       precipitation_threshold: 5
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.irrigation_start_time
-    condition:
+    conditions:
       # if the setting for today is on
       - condition: template
         value_template: >-
           {{ is_state('input_boolean.irrigation_' ~ now().strftime('%A') | lower, 'on') }}
-    action:
+    actions:
       - choose:
           - conditions:
               - condition: state
                 entity_id: input_boolean.skip_next_automatic_irrigation_cycle
                 state: "on"
             sequence:
-              - service: input_boolean.turn_off
+              - action: input_boolean.turn_off
                 target:
                   entity_id: input_boolean.skip_next_automatic_irrigation_cycle
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "🌱 Garden"
                   message: >-
@@ -226,7 +226,7 @@ automation:
                   {% set tomorrow = states('sensor.weather_forecast_precipitation_tomorrow') | int(0) %}
                   {{ (yesterday + today + tomorrow) >= precipitation_threshold }}
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "🌱 Garden"
                   message: >-
@@ -240,7 +240,7 @@ automation:
         default:
           # https://community.home-assistant.io/t/sprinkler-automation-with-esphome-a-complete-project/565077
           # https://www.reddit.com/r/Esphome/comments/12t5z8u/sprinkler_controller_and_esphome/?rdt=46144&onetap_auto=true
-          - service: switch.turn_on
+          - action: switch.turn_on
             target:
               entity_id: switch.irrigation_main
 
@@ -257,13 +257,13 @@ automation:
         {% set cycle_duration = durations | map('states') | map('int', 0) | sum %}
         {% set multiplier = states('number.irrigation_multiplier') | float(0) %}
         {{ (cycle_duration * multiplier) | int(0) }}
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.irrigation_state
         not_from: "unavailable"
         not_to: "unavailable"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🌱 Garden"
           message: >-
@@ -321,14 +321,14 @@ automation:
 
   - alias: "Update Irrigation Full Cycle Runtime Timer"
     id: "df395613-0ba1-4245-a18b-e6bac386fa30"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.irrigation_main_run_duration
-    action:
+    actions:
       if:
         - "{{ states('sensor.irrigation_main_run_duration') | int(0) > 0 }}"
       then:
-        - service: timer.start
+        - action: timer.start
           target:
             entity_id: timer.irrigation_full_cycle_runtime
           data:
@@ -336,25 +336,25 @@ automation:
               {{ states('sensor.irrigation_main_run_duration') | int(0) }}
       else:
         # check it timer is active?
-        - service: timer.cancel
+        - action: timer.cancel
           target:
             entity_id: timer.irrigation_full_cycle_runtime
 
   - alias: "Update Irrigation Zone Timer"
     id: "a7ce8054-875f-4899-b093-a83274125e80"
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id:
           - switch.irrigation_front_lawn
           - switch.irrigation_front_beds
           - switch.irrigation_rear_lawn
           - switch.irrigation_rear_beds
     mode: parallel
-    action:
+    actions:
       if:
         - "{{ is_state(trigger.entity_id, 'on') }}"
       then:
-        - service: timer.start
+        - action: timer.start
           target:
             entity_id: "{{ trigger.entity_id | replace('switch', 'timer') }}"
           data:
@@ -365,7 +365,7 @@ automation:
               {{ (duration * multiplier * 60) | round(0) }}
       else:
         # check it timer is active?
-        - service: timer.cancel
+        - action: timer.cancel
           target:
             entity_id: "{{ trigger.entity_id | replace('switch', 'timer') }}"
 
@@ -377,8 +377,8 @@ automation:
   - alias: "Show Irrigation Live Activity"
     id: "b365cc4c-31af-443e-b3b1-e6f6ce9bac52"
     initial_state: true
-    trigger:
-      - platform: event
+    triggers:
+      - trigger: event
         event_type:
           - timer.started
           - timer.restarted
@@ -386,13 +386,13 @@ automation:
           - timer.finished
     variables:
       zone_id: "{{ trigger.event.data.entity_id | replace('timer.', 'switch.') }}"
-    condition:
+    conditions:
       - condition: template
         value_template: >-
           {{ trigger.event.data.entity_id == 'timer.irrigation_full_cycle_runtime'
              or zone_id in state_attr('group.irrigation_zones', 'entity_id') }}
     mode: queued
-    action:
+    actions:
       - choose:
           - conditions:
               - condition: template
@@ -400,7 +400,7 @@ automation:
                   {{ trigger.event.data.entity_id == 'timer.irrigation_full_cycle_runtime'
                      and trigger.event.event_type in ['timer.cancelled', 'timer.finished'] }}
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   message: "clear_notification"
                   data:
@@ -411,7 +411,7 @@ automation:
                   {{ zone_id in state_attr('group.irrigation_zones', 'entity_id')
                      and trigger.event.event_type in ['timer.started', 'timer.restarted'] }}
             sequence:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "Irrigation"
                   # required, but the chronometer takes its place on ios

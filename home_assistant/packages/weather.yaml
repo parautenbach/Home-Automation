@@ -231,25 +231,25 @@ template:
   # https://www.home-assistant.io/integrations/template/#trigger-based-handling-of-service-response-data
   # https://community.home-assistant.io/t/petition-dont-delete-the-forecast-attribute/609298/38
   # https://community.home-assistant.io/t/petition-dont-delete-the-forecast-attribute/609298/240
-  - trigger:
-      - platform: time_pattern
+  - triggers:
+      - trigger: time_pattern
         # every 5 minutes past the hour
         hours: "*"
         minutes: "5"
-      - platform: state
+      - trigger: state
         entity_id: weather.openweathermap
     # the forecast call fails when owm is unavailable
-    condition:
+    conditions:
       - condition: template
         value_template: "{{ has_value('weather.openweathermap') }}"
-    action:
-      - service: weather.get_forecasts
+    actions:
+      - action: weather.get_forecasts
         target:
           entity_id: weather.openweathermap
         data:
           type: hourly
         response_variable: hourly
-      - service: weather.get_forecasts
+      - action: weather.get_forecasts
         target:
           entity_id: weather.openweathermap
         data:
@@ -400,8 +400,8 @@ template:
           {{ has_value('sensor.weather_station_temperature')
              and has_value('sensor.weather_station_humidity')
              and has_value('sensor.wind_speed_filtered') }}
-  - trigger:
-      - platform: state
+  - triggers:
+      - trigger: state
         entity_id: sensor.daily_precipitation
         attribute: last_period
     sensor:
@@ -687,10 +687,10 @@ template:
             {{ "{:.1f}".format(states(dew_point_entity) | float(0)) }} {{ state_attr(dew_point_entity, 'unit_of_measurement') }}
         availability: >-
           {{ has_value(perception_entity) and has_value(humidity_entity) }}
-  - trigger:
+  - triggers:
       - trigger: time_pattern
         minutes: "/5"
-    action:
+    actions:
       - action: recorder.get_statistics
         data:
           statistic_ids:
@@ -715,7 +715,7 @@ template:
           {% endif %}
         availability: >-
           {{ precip_stats is defined and (precip_stats.statistics.get('sensor.precipitation_total') | length > 0) }}
-  - trigger:
+  - triggers:
     - trigger: time_pattern
       minutes: "/5"
     - trigger: state
@@ -746,7 +746,7 @@ template:
             {{ now().isoformat() if is_fresh_sample
                else this.attributes.get('last_time', now().isoformat()) }}
         availability: "{{ has_value(precipitation_entity) }}"
-  - trigger:
+  - triggers:
       - trigger: state
         entity_id: sensor.weather_station_precipitation
     sensor:
@@ -977,7 +977,7 @@ template:
             {{ labels.get(this.state, 'Unknown') }}
         availability: >-
           {{ has_value(change_entity) }}
-  - trigger:
+  - triggers:
       - trigger: time_pattern
         minutes: "/5"
       - trigger: state
@@ -1036,7 +1036,7 @@ template:
           {% else %}
             {{ (t - dp) | round(1) }}
           {% endif %}
-  - trigger:
+  - triggers:
       - trigger: time
         at: "14:00:00"
     sensor:
@@ -1274,10 +1274,10 @@ automation:
   - alias: "Weather Alert Notification"
     id: "c0b01006-be9e-41e9-b1b5-adafc3ecae1b"
     initial_state: true
-    trigger:
-      - platform: state
+    triggers:
+      - trigger: state
         entity_id: sensor.weather_alerts
-    condition:
+    conditions:
       # not to 0 is obvious: there's no alert, so nothing to notify
       # otherwise, we can go from 0 to 1, or 0 to 2, or more
       # we only want to alert the first time going from 0
@@ -1287,7 +1287,7 @@ automation:
           {% set from = trigger.from_state.state | int(0) %}
           {% set to = trigger.to_state.state | int(0) %}
           {{ from == 0 and to != 0 }}
-    action:
+    actions:
       - repeat:
           for_each: "{{ state_attr('sensor.weather_alerts', 'alert') | sort(attribute='effective') }}"
           sequence:
@@ -1316,7 +1316,7 @@ automation:
                       after: "08:00:00"
                       before: "20:00:00"
                   sequence:
-                    - service: notify.family
+                    - action: notify.family
                       data:
                         title: "⚠️ Extreme Weather"
                         message: "{{ message }}"
@@ -1329,7 +1329,7 @@ automation:
                               critical: 1
                               volume: 0.3
               default:
-                - service: notify.family
+                - action: notify.family
                   data:
                     title: "⚠️ Extreme Weather"
                     message: "{{ message }}"
@@ -1340,18 +1340,18 @@ automation:
   - alias: "Notify When Significant Rain Is Expected"
     id: "aff421a7-d99a-45c2-baa5-710b11d010b9"
     initial_state: true
-    trigger:
+    triggers:
       # covered by the morning brief
-      - platform: time
+      - trigger: time
         at: "06:30:00"
         enabled: false
-      - platform: time
+      - trigger: time
         at: "12:00:00"
-      - platform: time
+      - trigger: time
         at: "17:30:00"
-      - platform: time
+      - trigger: time
         at: "19:00:00"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.weather_forecast_precipitation_soon
         state: "on"
@@ -1369,8 +1369,8 @@ automation:
       - condition: state
         entity_id: binary_sensor.pieter_present
         state: "on"
-    action:
-      - service: notify.mobile_app_ceres
+    actions:
+      - action: notify.mobile_app_ceres
         data:
           title: "🌧️ Rain Expected"
           message: >-
@@ -1409,7 +1409,7 @@ automation:
           data:
             url: homeassistant://navigate/lovelace-main/environment
             group: "environment"
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: input_datetime.rain_expected_notification_sent
         data:
@@ -1418,7 +1418,7 @@ automation:
   - alias: "UV Notification"
     id: "101c7f2d-6839-4a8c-be1a-0de46ed70477"
     initial_state: true
-    trigger:
+    triggers:
       # sunscreen is advised from index 3, where the moderate band starts. from 8, the WHO
       # asks for more than sunscreen: midday sun is to be avoided and shade is not optional,
       # which is why the second gate sits there and not at 6, where the advice would only
@@ -1426,12 +1426,12 @@ automation:
       # happens - but above is exclusive, and the index is quantised to one decimal, so 2.9
       # is the last value below moderate and "above 2.9" is "3.0 or more".
       # Read off the condition sensor's own index so the alert and the band can't drift apart
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.uv_condition
         attribute: index
         above: 2.9
         id: "sunscreen"
-      - platform: numeric_state
+      - trigger: numeric_state
         entity_id: sensor.uv_condition
         attribute: index
         above: 7.9
@@ -1443,7 +1443,7 @@ automation:
     max: 2
     variables:
       sent_entity: "input_datetime.uv_{{ trigger.id }}_notification_sent"
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.raining
         state: "off"
@@ -1453,8 +1453,8 @@ automation:
       - condition: template
         value_template: >-
           {{ state_attr(sent_entity, 'timestamp') | float(0) < today_at().timestamp() }}
-    action:
-      - service: notify.family
+    actions:
+      - action: notify.family
         data:
           title: "☀️ Health"
           message: >-
@@ -1465,7 +1465,7 @@ automation:
             group: "environment"
             tag: "environment-uv"
             url: homeassistant://navigate/lovelace-main/environment
-      - service: input_datetime.set_datetime
+      - action: input_datetime.set_datetime
         target:
           entity_id: "{{ sent_entity }}"
         data:
@@ -1474,14 +1474,14 @@ automation:
   - alias: "Morning Weather Brief"
     id: "9c0ff371-189f-4573-8745-17b538695d46"
     initial_state: true
-    trigger:
-      - platform: time
+    triggers:
+      - trigger: time
         at: input_datetime.wake_up_time
-    condition:
+    conditions:
       - condition: state
         entity_id: binary_sensor.pieter_present
         state: "on"
-    action:
+    actions:
       # each brief has its own switch, so either, both or neither can be sent
       - variables:
           send_templated_brief: false
@@ -1682,7 +1682,7 @@ automation:
           - condition: template
             value_template: "{{ send_templated_brief }}"
         then:
-          - service: notify.mobile_app_ceres
+          - action: notify.mobile_app_ceres
             data:
               title: "🌤️ Weather Brief"
               message: >-
@@ -1813,7 +1813,7 @@ automation:
           - condition: template
             value_template: "{{ send_claude_brief }}"
         then:
-          - service: ai_task.generate_data
+          - action: ai_task.generate_data
             continue_on_error: true
             data:
               task_name: "morning weather brief"
@@ -1872,7 +1872,7 @@ automation:
               - condition: template
                 value_template: "{{ ai_brief is defined and ai_brief.data is string and ai_brief.data | trim | length > 0 }}"
             then:
-              - service: notify.mobile_app_ceres
+              - action: notify.mobile_app_ceres
                 data:
                   title: "🌤️ Weather Brief"
                   # ios push cuts the message at 256 characters, mid-word - so an overlong brief drops

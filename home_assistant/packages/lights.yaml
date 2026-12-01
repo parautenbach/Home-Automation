@@ -1322,7 +1322,7 @@ automation:
                     data:
                       profile: low_shelly_duo
               # the hallway reaches the nursery, so it stays off entirely while she's asleep:
-              # "Hallway Light On At Child Wake-up Time" is what turns it on
+              # "Hallway Light On At Julia's Wake-up Time" is what turns it on
               - if:
                   - condition: state
                     entity_id: input_boolean.baby_sleep_mode
@@ -1386,7 +1386,7 @@ automation:
                     target_brightness_pct: 40
                     transition_duration: 120
               # the hallway reaches the nursery, so while she's asleep it stays at the 1% set
-              # above and "Child Wake-up Time" runs this fade at her wake-up time instead.
+              # above and "Julia's Wake-up Time" runs this fade at her wake-up time instead.
               # the foyer is far enough away to not need the guard
               - if:
                   - condition: state
@@ -1441,7 +1441,7 @@ automation:
   # the morning routine leaves the hallway off while she's asleep, because at normal
   # brightness it reaches the nursery through her door. this is what turns it on instead.
   # the other trigger is for a morning she's up before her time
-  - alias: "Hallway Light On At Child Wake-up Time"
+  - alias: "Hallway Light On At Julia's Wake-up Time"
     id: "510b85e2-2d20-4401-9087-33903943854f"
     initial_state: true
     triggers:

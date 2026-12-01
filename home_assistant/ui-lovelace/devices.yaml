@@ -370,7 +370,7 @@ cards:
           - entity: light.rouve_bedside
             name: Rouvé's
           - entity: light.bedroom_bedlamp
-            name: Baby's
+            name: Julia's
           - entity: light.kitchen_counter
             name: Kitchen Cntr
           - entity: light.scullery_counter

@@ -31,19 +31,19 @@ input_datetime:
     has_time: true
     icon: mdi:home-clock-outline
   baby_nap_start_time:
-    name: "Baby Nap Start Time"
+    name: "Julia's Nap Start Time"
     has_time: true
     icon: mdi:power-sleep
   baby_nap_end_time:
-    name: "Baby Nap End Time"
+    name: "Julia's Nap End Time"
     has_time: true
     icon: mdi:alarm
   baby_bedtime_start_time:
-    name: "Baby Bedtime Start Time"
+    name: "Julia's Bedtime Start Time"
     has_time: true
     icon: mdi:bed-clock
   baby_wake_up_time:
-    name: "Baby Wake Up Time"
+    name: "Julia's Wake Up Time"
     has_time: true
     icon: mdi:alarm
   lights_out_time:
@@ -82,11 +82,11 @@ input_boolean:
     name: Skip Next Wake Up Time
     icon: mdi:alarm-off
   baby_sleep_mode:
-    name: Baby's Sleep Mode
+    name: Julia's Sleep Mode
     icon: mdi:bell-sleep-outline
   # a dim night light is kinder if she wakes in the night
   child_keep_night_light:
-    name: Keep Child's Night Light On
+    name: Keep Julia's Night Light On
     icon: mdi:lightbulb-night-outline
   everyday_routine:
     name: Everyday Routine
@@ -166,7 +166,7 @@ binary_sensor:
 sensor:
   - platform: history_stats
     unique_id: "3bfae997-a2dc-4af4-a654-680733bd66ef"
-    name: Baby Sleeping
+    name: Julia Sleeping
     entity_id: input_boolean.baby_sleep_mode
     state: "on"
     type: time
@@ -279,7 +279,7 @@ template:
           {{ is_state("binary_sensor.workday", "on") or
              is_state("input_boolean.everyday_routine", "on") }}
   - binary_sensor:
-      - name: "Baby Sleeping"
+      - name: "Julia Sleeping"
         unique_id: "8543fff9-562e-47e7-9d12-0a8f9349168d"
         state: "{{ is_state('input_boolean.baby_sleep_mode', 'on') }}"
         icon: >-
@@ -290,7 +290,7 @@ template:
           {% endif %}
   - sensor:
       # the nap and night schedule only, not what she's doing: see get_sleep_phase
-      - name: "Child Sleep Phase"
+      - name: "Julia's Sleep Phase"
         unique_id: "7fa26b31-d7d7-468d-9d7d-e4fec90dacb4"
         icon: mdi:sleep
         state: >-
@@ -353,7 +353,7 @@ template:
         from: "on"
         to: "off"
     sensor:
-      - name: "Baby Last Sleep Session"
+      - name: "Julia's Last Sleep Session"
         unique_id: "27531163-2af9-4f3c-b67d-a75f78703705"
         # from when she fell asleep, not when sleep mode came on
         state: "{{ (trigger.to_state.last_updated - states('sensor.child_fell_asleep') | as_datetime).total_seconds() | int(0) }}"
@@ -367,7 +367,7 @@ template:
         from: "off"
         to: "on"
     sensor:
-      - name: "Child Fell Asleep"
+      - name: "Julia Fell Asleep"
         unique_id: "d7c36279-6e70-4ef9-98b4-a105b3b4f09b"
         # sleep mode comes on after 10 min without motion, so the earliest she could have
         # fallen asleep is when the motion stopped
@@ -382,13 +382,13 @@ template:
         from: "on"
         to: "off"
     sensor:
-      - name: "Child Last Moved"
+      - name: "Julia Last Moved"
         unique_id: "d6bcedbf-3ad6-4ffc-8ae2-c563b5072aab"
         state: "{{ trigger.to_state.last_changed.isoformat() }}"
         device_class: timestamp
         icon: mdi:motion-sensor
 
-  # set by "Check Whether Child Is In Bed": only a high-confidence answer changes the state,
+  # set by "Check Whether Julia Is In Bed": only a high-confidence answer changes the state,
   # the attributes always hold the latest answer
   - triggers:
       - trigger: event
@@ -427,7 +427,7 @@ template:
         minutes: "/1"
         id: "tick"
     sensor:
-      - name: "Baby Current Sleep Session"
+      - name: "Julia's Current Sleep Session"
         unique_id: "33230253-7dd3-4074-b4fd-d5d5406f7114"
         state: >-
           {% if is_state('input_boolean.baby_sleep_mode', 'on') %}
@@ -627,7 +627,7 @@ automation:
             data:
               code: !secret alarm_code
 
-  - alias: "Child Wake-up Time"
+  - alias: "Julia's Wake-up Time"
     id: "56f448c5-e8b1-401f-b4d7-b0875f65fc31"
     # don't reset this after a reload/restart, since we might've disabled this deliberately via the ui
     # initial_state: true
@@ -1448,7 +1448,7 @@ automation:
   # "Notify When Motion Detected In The Nursery", when she isn't known to be in bed.
   # history for debugging:
   # http://homeassistant.local:8123/history?entity_id=input_boolean.baby_sleep_mode%2Csensor.child_sleep_phase%2Csensor.nursery_bed%2Cbinary_sensor.baby_monitor_motion_alarm%2Ctimer.bedroom_bedlamp_timer%2Clight.bedroom_bedlamp&start_date=2026-11-02T10%3A00%3A00.000Z&end_date=2026-11-03T05%3A00%3A00.000Z
-  - alias: "Check Whether Child Is In Bed"
+  - alias: "Check Whether Julia Is In Bed"
     id: "ee89f5eb-4fba-44f2-ac8a-c440f7a60a9c"
     initial_state: true
     triggers:
@@ -2162,12 +2162,12 @@ automation:
         data:
           profile: normal_bedlamp
 
-  # the nap counterpart of "Child Wake-up Time": sleep mode normally goes off when she gets
+  # the nap counterpart of "Julia's Wake-up Time": sleep mode normally goes off when she gets
   # up, which restores the lamp, but if she's still asleep at nap end the lamp would stay
   # off. the bed checks carry on until they see her up, for up to 30 min past the end.
   # after a late nap the lamp waits for that cap: see "Update Sleep Mode From Bed Checks
   # And Motion"
-  - alias: "Child Nap Wake-up Time"
+  - alias: "Julia's Nap Wake-up Time"
     id: "43756d24-898a-4e10-89e1-409a883250d7"
     initial_state: true
     triggers:
@@ -2193,7 +2193,7 @@ automation:
   # check does, and her bedtime is only the window that counts in. both in one trigger, so
   # that a bed still reading occupied from a nap she wasn't seen getting out of dims as the
   # window opens – on a state trigger that bed never changes, so nothing would dim all night
-  - alias: "Dim Nearby Lights At Child Bedtime"
+  - alias: "Dim Nearby Lights At Julia's Bedtime"
     id: "120789be-ab7f-47d2-9690-1ff096db0490"
     triggers:
       - trigger: template

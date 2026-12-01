@@ -1,4 +1,4 @@
-title: Baby
+title: Julia
 path: baby
 icon: mdi:teddy-bear
 badges:
@@ -123,6 +123,7 @@ cards:
                 camera_entity_id: camera.baby_monitor_profile000
                 subdirectory: "baby_monitor"
           - entity: input_boolean.baby_sleep_mode
+            name: Asleep
         camera_image: camera.baby_monitor_profile000
         camera_view: auto
       - type: entities

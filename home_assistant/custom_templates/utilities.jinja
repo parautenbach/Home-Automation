@@ -149,3 +149,14 @@ Return the first integration associated with an entity or device.
         {{ _INTEGRATION_LABELS.get(raw_integration, raw_integration | replace('_', ' ') | title) }}
     {%- endif -%}
 {%- endmacro -%}
+
+{% macro battery_device_name(entity_id) -%}
+  {%- set proper_names = ['Pieter', 'Rouvé', 'Gaia'] -%}
+  {%- set friendly_name = state_attr(entity_id, 'friendly_name') | replace(' Battery', '') -%}
+  {%- set ns = namespace(name=friendly_name | lower | replace('h&t', 'temperature sensor')) -%}
+  {%- for proper_name in proper_names -%}
+    {%- set ns.name = ns.name | replace(proper_name | lower, proper_name) -%}
+  {%- endfor -%}
+  {#- names that start with a person or computer take no article. -#}
+  {{- ns.name if ns.name[:1] is upper else 'The ' ~ ns.name -}}
+{%- endmacro %}

@@ -583,13 +583,9 @@ automation:
                   data:
                     title: "🔋 Batteries"
                     message: >-
-                      {% set suffix = "'s batteries are fully charged." %}
-                      {% set name = state_attr(battery_entity_id, 'friendly_name') | replace(' Battery', '') | lower | replace('pieter', 'Pieter') | replace('rouvé', 'Rouvé') | replace('h&t', 'temperature sensor') %}
-                      {% if 'Pieter' in name or 'Rouvé' in name %}
-                       {{ name ~ suffix  }}
-                      {% else %}
-                       {{ "The " ~ name ~ suffix}}
-                      {% endif %}
+                      {% from 'utilities.jinja' import battery_device_name %}
+                      {% set name = battery_device_name(battery_entity_id) %}
+                      {{ name }}'s batteries are fully charged.
                     data:
                       actions:
                         - action: "BATTERIES_REPLENISHED"
@@ -617,13 +613,9 @@ automation:
         data:
           title: "🔋 Batteries"
           message: >-
-            {% set suffix = "'s batteries has been set as replenished." %}
-            {% set name = state_attr(trigger.event.data.action_data.entity_id, 'friendly_name') | replace(' Battery', '') | lower | replace('pieter', 'Pieter') | replace('rouvé', 'Rouvé') | replace('h&t', 'temperature sensor') %}
-            {% if 'Pieter' in name or 'Rouvé' in name %}
-             {{ name ~ suffix  }}
-            {% else %}
-             {{ "The " ~ name ~ suffix}}
-            {% endif %}
+            {% from 'utilities.jinja' import battery_device_name %}
+            {% set name = battery_device_name(trigger.event.data.action_data.entity_id) %}
+            {{ name }}'s batteries have been set as replenished.
           data:
             group: "batteries"
             url: homeassistant://navigate/lovelace-system/devices

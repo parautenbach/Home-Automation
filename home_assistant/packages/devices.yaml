@@ -2,48 +2,62 @@ homeassistant:
   customize:
     sensor.pieter_bedside_light_button_battery:
       friendly_name: Pieter's Bedside Light Button Battery
+      spoken_name: "Pieter's bedside light button"
       # https://community.home-assistant.io/t/recommended-ways-to-manage-devices-and-entities-names/243815/12
       monitor: True
     sensor.rouve_bedside_light_button_battery:
       friendly_name: Rouvé's Bedside Light Button Battery
+      spoken_name: "Rouvé's bedside light button"
       monitor: True
     sensor.dining_room_light_button_battery:
       friendly_name: Dining Room Light Button Battery
+      spoken_name: "the dining room light button"
       monitor: True
     sensor.music_room_light_button_battery:
       friendly_name: Music Room Light Button Battery
+      spoken_name: "the music room light button"
       monitor: True
     sensor.bedroom_ht_battery:
       friendly_name: Bedroom H&T Battery
+      spoken_name: "the bedroom temperature sensor"
       monitor: True
     sensor.main_bedroom_ht_battery:
       friendly_name: Main Bedroom H&T Battery
+      spoken_name: "the main bedroom temperature sensor"
       monitor: True
     sensor.cabinet_battery:
       friendly_name: Cabinet Door Sensor Battery
+      spoken_name: "the cabinet door sensor"
       monitor: True
       # how to exclude from LTS
       # state_class: null
     sensor.kitchen_smoke_battery:
       friendly_name: Kitchen Smoke Detector Battery
+      spoken_name: "the kitchen smoke detector"
       monitor: True
     sensor.braai_room_smoke_battery:
       friendly_name: Braai Room Smoke Detector Battery
+      spoken_name: "the braai room smoke detector"
       monitor: True
     sensor.garage_smoke_battery:
       friendly_name: Garage Smoke Detector Battery
+      spoken_name: "the garage smoke detector"
       monitor: True
     sensor.scullery_flood_detector_battery:
       friendly_name: Scullery Flood Detector Battery
+      spoken_name: "the scullery flood detector"
       monitor: True
     sensor.kitchen_motion_detector_battery:
+      spoken_name: "the kitchen motion detector"
       monitor: True
     binary_sensor.cabinet_door:
       device_class: door
     sensor.weather_station_battery:
       friendly_name: Weather Station Battery
+      spoken_name: "the weather station"
       monitor: True
     sensor.gaia_magic_mouse_battery:
+      spoken_name: "Gaia's Magic Mouse"
       monitor: True
     # sensor.cabinet_luminosity:
     #   state_class: null
@@ -583,9 +597,9 @@ automation:
                   data:
                     title: "🔋 Batteries"
                     message: >-
-                      {% from 'utilities.jinja' import battery_device_name %}
-                      {% set name = battery_device_name(battery_entity_id) %}
-                      {{ name }}'s batteries are fully charged.
+                      {% set spoken_name = state_attr(battery_entity_id, 'spoken_name') %}
+                      {% set name = spoken_name or state_attr(battery_entity_id, 'friendly_name') %}
+                      The batteries in {{ name }} are fully charged.
                     data:
                       actions:
                         - action: "BATTERIES_REPLENISHED"
@@ -613,9 +627,10 @@ automation:
         data:
           title: "🔋 Batteries"
           message: >-
-            {% from 'utilities.jinja' import battery_device_name %}
-            {% set name = battery_device_name(trigger.event.data.action_data.entity_id) %}
-            {{ name }}'s batteries have been set as replenished.
+            {% set battery_entity_id = trigger.event.data.action_data.entity_id %}
+            {% set spoken_name = state_attr(battery_entity_id, 'spoken_name') %}
+            {% set name = spoken_name or state_attr(battery_entity_id, 'friendly_name') %}
+            The batteries in {{ name }} have been set as replenished.
           data:
             group: "batteries"
             url: homeassistant://navigate/lovelace-system/devices

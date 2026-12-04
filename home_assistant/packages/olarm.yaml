@@ -1021,9 +1021,17 @@ automation:
           - alarm_control_panel.home
           - alarm_control_panel.flatlet
         to:
-          - "disarmed"
           - "armed_home"
           - "armed_away"
+      # after an arm from ha the panel reports disarmed for half a second between
+      # pending and armed, so a disarm only counts once it holds.
+      - trigger: state
+        entity_id:
+          - alarm_control_panel.home
+          - alarm_control_panel.flatlet
+        to: "disarmed"
+        for:
+          seconds: 5
     # both partitions can change state near-simultaneously (e.g. after a panic);
     # queued prevents the default single mode from dropping the second run
     mode: queued

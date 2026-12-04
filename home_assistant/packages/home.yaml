@@ -3601,3 +3601,71 @@ automation:
             group: "routine-dishwasher"
             tag: "routine-dishwasher"
             url: homeassistant://navigate/lovelace-main/main
+
+  - alias: "Remind To Charge The Magic Mouse"
+    id: "8c8392cb-1a4c-468c-b9ad-8ce4d8abb128"
+    initial_state: true
+    triggers:
+      # a template trigger only fires when its result goes from false to true, so locking, the screens
+      # going off and sleeping fire once together. separate state triggers would fire once for each.
+      # it re-arms only once gaia is awake and unlocked again.
+      - trigger: template
+        value_template: >-
+          {% set locked = state_attr('binary_sensor.gaia_active', 'Locked') %}
+          {% set screen_off = state_attr('binary_sensor.gaia_active', 'Screen Off') %}
+          {% set sleeping = state_attr('binary_sensor.gaia_active', 'Sleeping') %}
+          {{ locked or screen_off or sleeping }}
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.gaia_magic_mouse_battery
+        below: 30
+      # gaia can lock itself while it's being read from, so it can lock and unlock in quick succession.
+      - condition: template
+        value_template: >-
+          {% set last_alert = this.attributes.last_triggered %}
+          {% if last_alert is none %}
+            true
+          {% else %}
+            {{ now() - (last_alert | as_datetime) > timedelta(minutes=15) }}
+          {% endif %}
+      # a stale reading means the mouse is off or disconnected, so it isn't trusted.
+      # readings arrive every minute, so a two minute window still covers the lock itself.
+      - condition: template
+        value_template: >-
+          {% set reported = states.sensor.gaia_magic_mouse_battery.last_reported %}
+          {{ now() - reported < timedelta(minutes=2) }}
+      - condition: template
+        value_template: "{{ not state_attr('sensor.gaia_magic_mouse_battery', 'plugged_in') }}"
+      # the alert is critical, so don't let gaia waking up or rebooting at night wake anyone.
+      # the lamp being off at night is the usual proxy for everybody being in bed.
+      - condition: not
+        conditions:
+          - condition: and
+            conditions:
+              - condition: state
+                entity_id: light.living_room_lamp
+                state: "off"
+              - condition: or
+                conditions:
+                  - condition: time
+                    after: "21:00:00"
+                  - condition: sun
+                    before: sunrise
+                    before_offset: "-00:30:00"
+      # skip it if the mouse has been charged since its level last dropped
+      - condition: template
+        value_template: "{{ not state_attr('sensor.gaia_magic_mouse_battery', 'charged') }}"
+    mode: single
+    actions:
+      - action: notify.mobile_app_ceres
+        data:
+          title: "🪫 Gaia"
+          message: >-
+            The mouse is at {{ states('sensor.gaia_magic_mouse_battery') }}%. Remember to charge it.
+          data:
+            group: "batteries"
+            push:
+              sound:
+                name: default
+                critical: 1
+                volume: 0.3

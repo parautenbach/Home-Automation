@@ -43,6 +43,8 @@ homeassistant:
     sensor.weather_station_battery:
       friendly_name: Weather Station Battery
       monitor: True
+    sensor.gaia_magic_mouse_battery:
+      monitor: True
     # sensor.cabinet_luminosity:
     #   state_class: null
     # sensor.cabinet_temperature:
@@ -206,6 +208,48 @@ template:
               {% endif %}
             {% endfor %}
             {{ ns.result }}
+
+  # pushed every minute by the swiftbar mouse battery plugin on gaia.
+  # curl -s -X POST http://<host>:<port>/api/webhook/gaia_magic_mouse_battery -H 'Content-Type: application/json' -d '{"battery": <percentage>, "plugged_in": <true/false>}'
+  - triggers:
+      - trigger: webhook
+        webhook_id: gaia_magic_mouse_battery
+        local_only: true
+        allowed_methods:
+          - POST
+    sensor:
+      - name: "Gaia Magic Mouse Battery"
+        unique_id: "f06fda9b-6788-46c6-8141-7753b78a13f0"
+        state: "{{ trigger.json.battery | int }}"
+        device_class: battery
+        unit_of_measurement: "%"
+        state_class: measurement
+        attributes:
+          # the level at the last drop, which is where a charge starts counting from.
+          # this.state and this.attributes still hold the previous reading here.
+          last_drop_level: >-
+            {%- set level = trigger.json.battery | int(-1) -%}
+            {%- set last_level = this.state | int(-1) -%}
+            {%- set has_dropped = level < last_level -%}
+            {%- set last_drop_level = this.attributes.get('last_drop_level') -%}
+            {%- if last_level < 0 or has_dropped or last_drop_level is none -%}
+              {{ level }}
+            {%- else -%}
+              {{ last_drop_level }}
+            {%- endif -%}
+          # true once the level is at least 10 points above the last drop level, until the next drop.
+          charged: >-
+            {%- set level = trigger.json.battery | int(-1) -%}
+            {%- set last_level = this.state | int(-1) -%}
+            {%- set has_dropped = level < last_level -%}
+            {%- set last_drop_level = this.attributes.get('last_drop_level', level) -%}
+            {%- if last_level < 0 or has_dropped -%}
+              {{ false }}
+            {%- else -%}
+              {{ level - last_drop_level >= 10 }}
+            {%- endif -%}
+          # the mouse only shows up on gaia's usb bus while it's switched on and plugged in.
+          plugged_in: "{{ trigger.json.get('plugged_in', false) }}"
 
 automation:
   - alias: "See Mobile Devices"

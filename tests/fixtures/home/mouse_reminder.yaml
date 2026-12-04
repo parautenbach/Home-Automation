@@ -1,0 +1,20 @@
+# everything "Remind To Charge The Magic Mouse" reads: gaia in use, a fresh low reading
+# that isn't charging, and the lamp on
+binary_sensor.gaia_active:
+  state: "on"
+  attributes:
+    Fast User Switched: false
+    Idle: false
+    Locked: false
+    Screen Off: false
+    Screensaver: false
+    Sleeping: false
+    Terminating: false
+sensor.gaia_magic_mouse_battery:
+  state: "15"
+  attributes:
+    last_drop_level: 15
+    charged: false
+    plugged_in: false
+light.living_room_lamp:
+  state: "on"

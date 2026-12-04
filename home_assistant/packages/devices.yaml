@@ -603,7 +603,7 @@ automation:
                     data:
                       actions:
                         - action: "BATTERIES_REPLENISHED"
-                          title: "Reset replenishment timer"
+                          title: "Reset replen timer"
                           icon: "sfsymbols:battery.100"
                           destructive: true
                       action_data:

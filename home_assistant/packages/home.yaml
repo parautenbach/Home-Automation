@@ -2723,10 +2723,10 @@ automation:
           title: "🌡️ Climate Control"
           message: >-
             {% set mode = states('climate.living_room_ac') ~ 'ing' %}
-            {% set outside_temp = states('sensor.outside_temperature_filtered', with_unit=True) %}
+            {% set outside_temp = states('sensor.outside_temperature_filtered', rounded=True) ~ '°C' %}
             {# the wrapper's own label: state_translated has no strings for a template entity #}
             {% set outside_perception = state_attr('sensor.outside_thermal_perception', 'label') | lower %}
-            {% set inside_temp = states('sensor.office_temperature', with_unit=True) %}
+            {% set inside_temp = states('sensor.office_temperature', rounded=True) ~ '°C' %}
             {# the wrapper's own label: state_translated has no strings for a template entity #}
             {% set inside_perception = state_attr('sensor.inside_thermal_perception', 'label') | lower %}
             {% if trigger.id == "presence" %}
@@ -3294,9 +3294,9 @@ automation:
         data:
           title: "⏰ Bedtime Update"
           message: >-
-            {% set current = states('sensor.bedroom_ht_temperature', with_unit=True) %}
+            {% set current = states('sensor.bedroom_ht_temperature', rounded=True) ~ '°C' %}
             {% set current_raw = states('sensor.bedroom_ht_temperature') | float(0) %}
-            {% set yesterday = states('sensor.bedroom_temperature_24_hours_ago', with_unit=True) %}
+            {% set yesterday = states('sensor.bedroom_temperature_24_hours_ago', rounded=True) ~ '°C' %}
             {% set yesterday_raw = states('sensor.bedroom_temperature_24_hours_ago') | float(0) %}
             {% set difference = (current_raw - yesterday_raw) | abs | round(1) %}
             {% set direction = None %}
@@ -3309,12 +3309,12 @@ automation:
             {% endif %}
             {# the wrapper's own label: state_translated has no strings for a template entity #}
             {% set inside_perception = state_attr('sensor.bedroom_thermal_perception', 'label') | lower %}
-            {% set inside_min = states('sensor.bedroom_minimum_temperature_12_hours', with_unit=True) %}
-            {% set inside_max = states('sensor.bedroom_maximum_temperature_12_hours', with_unit=True) %}
-            {% set outside_min = states('sensor.minimum_temperature_tomorrow', with_unit=True) %}
+            {% set inside_min = states('sensor.bedroom_minimum_temperature_12_hours', rounded=True) ~ '°C' %}
+            {% set inside_max = states('sensor.bedroom_maximum_temperature_12_hours', rounded=True) ~ '°C' %}
+            {% set outside_min = states('sensor.minimum_temperature_tomorrow', rounded=True) ~ '°C' %}
             Julia's bedroom temperature update:
               - Current: {{ current }} ({{ inside_perception }}).
-              - Last night: {{ yesterday }} ({{ difference ~ ' °C ' ~ direction if not direction in ['same', 'similar'] else direction }} now).
+              - Last night: {{ yesterday }} ({{ difference ~ '°C ' ~ direction if not direction in ['same', 'similar'] else direction }} now).
               - Min/max past 12 hours: {{ inside_min }} / {{ inside_max }}.
               - Forecasted min: {{ outside_min }}.
           data:

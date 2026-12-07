@@ -2036,14 +2036,14 @@ automation:
         data:
           title: "🌡️ Energy"
           message: >-
-            {% set temperature = states(state_attr(trigger.entity_id, 'source')) | int(0) %}
+            {% set temperature = states(state_attr(trigger.entity_id, 'source')) | float(0) | round(1) %}
             {% set threshold = state_attr(trigger.entity_id, 'threshold') | int(0) %}
             {% set dwell = state_attr(trigger.entity_id, 'dwell') | int(0) %}
             {% set load = states('sensor.home_power_kw') | float(0) | round(1) %}
             {% set cabinet_temp = states('sensor.cabinet_temperature') | float(0) | round(1) %}
             {{ state_attr(trigger.entity_id, 'subject') }} has been running hot for {{ dwell }} min:
-            It's currently at {{ temperature }} °C (threshold: {{ threshold }} °C) and under a load of {{ load }} kW.
-            The cabinet is at {{ cabinet_temp }} °C.
+            It's currently at {{ temperature }}°C (threshold: {{ threshold }}°C) and under a load of {{ load }} kW.
+            The cabinet is at {{ cabinet_temp }}°C.
           data:
             group: "home-electricity"
             url: "{{ state_attr(trigger.entity_id, 'url') }}"
@@ -2076,7 +2076,7 @@ automation:
           title: "🌡️ Energy"
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
-            {% set temperature = states(state_attr(trigger.entity_id, 'source')) | int(0) %}
+            {% set temperature = states(state_attr(trigger.entity_id, 'source')) | float(0) | round(1) %}
             {% set threshold = state_attr(trigger.entity_id, 'threshold') | int(0) %}
             {% set dwell = state_attr(trigger.entity_id, 'dwell') | int(0) %}
             {% set settle = state_attr(trigger.entity_id, 'settle') | int(0) %}
@@ -2085,9 +2085,9 @@ automation:
             {# the sensor flags hot a dwell after the crossing and clears a settle after the one back, so undo both #}
             {# last_changed resets on a restart: an episode spanning one under-reports #}
             {% set seconds = ((trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() + (dwell - settle) * 60) | int(0) %}
-            {{ state_attr(trigger.entity_id, 'subject') }} has cooled to {{ temperature }} °C (threshold: {{ threshold }} °C)
+            {{ state_attr(trigger.entity_id, 'subject') }} has cooled to {{ temperature }}°C (threshold: {{ threshold }}°C)
             after running hot for {{ sec_to_hour_and_min(seconds) }}.
-            The load is {{ load }} kW. The cabinet is at {{ cabinet_temp }} °C.
+            The load is {{ load }} kW. The cabinet is at {{ cabinet_temp }}°C.
           data:
             group: "home-electricity"
             url: "{{ state_attr(trigger.entity_id, 'url') }}"

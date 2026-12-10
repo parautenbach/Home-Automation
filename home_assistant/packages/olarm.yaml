@@ -449,7 +449,7 @@ automation:
             {%- if zone_in_alarm not in [none, 'None', ''] %} Zone: {{ zone_in_alarm }}.{% endif %}
       - action: notify.mobile_app_ceres
         data:
-          title: "🚨 Security"
+          title: "🚨 Security: {{ area | title }} Alarm"
           # todo: specialise alert according to a panic, fire, medical alarm
           #       if we have this, we can e.g. contact the fire department or call for an ambulance automatically
           #       or maybe the security company will already triage this when receiving the panic signal
@@ -539,7 +539,7 @@ automation:
             {%- endif -%}
       - action: notify.mobile_app_ceres
         data:
-          title: "🔒 Security"
+          title: "🔒 Security: Everyone Left"
           message: >-
             The last person left home. Would you like to arm the alarm?
             {%- if open_doors %}
@@ -623,7 +623,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "🔒 Security"
+              title: "🔓 Security: Arrived Home"
               message: >-
                 You arrived home. Would you like to disarm the alarm?
               data:
@@ -696,7 +696,7 @@ automation:
       # a stay arm is for when we're inside, so the doors get closed, not bypassed
       - action: notify.mobile_app_ceres
         data:
-          title: "⛔️ Security"
+          title: "⛔️ Security: Arming Failed"
           message: >-
             The home's alarm couldn't arm.
             {%- if open_doors %}
@@ -815,7 +815,7 @@ automation:
         state: "disarmed"
       - action: notify.mobile_app_ceres
         data:
-          title: "🔒 Security"
+          title: "🔒 Security: Stay Not Armed"
           message: >-
             {%- from 'security.jinja' import get_active_zones -%}
             {%- set get_active_zones_fn = get_active_zones | as_function -%}
@@ -877,7 +877,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "🚨 Security"
+              title: "🚨 Security: Panic Not Raised"
               message: >-
                 The alarm is already triggered, so the security company has been alerted
                 already. No panic was raised.
@@ -948,7 +948,7 @@ automation:
             then:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⛔️ Security"
+                  title: "⛔️ Security: Bypass Failed"
                   message: >-
                     The garage zone couldn't be bypassed, so the alarm wasn't armed.
                   data:
@@ -989,7 +989,7 @@ automation:
                 then:
                   - action: notify.mobile_app_ceres
                     data:
-                      title: "⛔️ Security"
+                      title: "⛔️ Security: Bypass Failed"
                       message: >-
                         The open doors couldn't be bypassed, so the alarm wasn't armed.
                       data:
@@ -1067,6 +1067,9 @@ automation:
             {%- from 'security.jinja' import get_bypassed_zones -%}
             {%- set get_bypassed_zones_fn = get_bypassed_zones | as_function -%}
             {{ get_bypassed_zones_fn(area) }}
+          notification_title: >-
+            {% set states_title = {'disarmed': '', 'armed_home': 'Stay', 'armed_away': 'Armed'} %}
+            {{ '🔓' if trigger.to_state.state == 'disarmed' else '🔒' }} Security: {{ area | title }} {{ states_title[trigger.to_state.state] }}
           message: >-
             The {{ area }}'s alarm was {{ state }}
             {%- if actor %} by {{ actor }}{% endif %} at {{ now().strftime('%H:%M') }}.
@@ -1077,7 +1080,7 @@ automation:
             then:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "🔒 Security"
+                  title: "{{ notification_title }}"
                   message: "{{ message }}"
                   data:
                     group: "home-security"
@@ -1092,7 +1095,7 @@ automation:
             else:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "🔒 Security"
+                  title: "{{ notification_title }}"
                   message: "{{ message }}"
                   data:
                     group: "home-security"
@@ -1123,7 +1126,7 @@ automation:
                 tag: "arm-alarm-reminder"
           - action: notify.mobile_app_ceres
             data:
-              title: "🔒 Security"
+              title: "{{ notification_title }}"
               message: "{{ message }}"
               data:
                 group: "home-security"

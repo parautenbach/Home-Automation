@@ -308,8 +308,8 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
-          message: "Systems shutting down prior to loadshedding."
+          title: "⚡️ Loadshedding: Saving Power"
+          message: "Loadshedding starts in 5 min. Shutting down the remote computers now, and the entertainment system in 5 min."
           data:
             group: "system-general"
             url: homeassistant://navigate/lovelace-system/devices
@@ -334,8 +334,8 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "Loadshedding"
-          message: "⛔️ Shut Gaia down now!"
+          title: "⚡️ Gaia: Shut Down"
+          message: "Loadshedding is scheduled to start now. Shut Gaia down."
           data:
             group: "home-electricity"
             url: homeassistant://navigate/lovelace-system/devices
@@ -380,7 +380,7 @@ automation:
         data:
           # icon: https://companion.home-assistant.io/docs/notifications/notifications-basic/#notification-icon
           #       https://companion.home-assistant.io/docs/notifications/actionable-notifications/#icon-values
-          title: "🪫 Batteries"
+          title: "🪫 Batteries: {{ monitored_batteries | map('states') | map('int', 0) | select('lt', level) | list | count }} Low"
           # https://community.home-assistant.io/t/recommended-ways-to-manage-devices-and-entities-names/243815/12
           message: >
             The following devices have less than {{ level }}% charge:
@@ -431,7 +431,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🪫 Batteries"
+          title: "🪫 Batteries: {{ monitored_batteries | reject('is_state', 'unavailable') | map('states') | map('int', -1) | select('eq', level) | list | count }} Flat"
           message: >
             The following devices have no charge:
             {%- for b in monitored_batteries %}
@@ -466,7 +466,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🪫 Batteries"
+          title: "⚠️ Batteries: {{ monitored_batteries | count }} Devices"
           message: >
             The following battery-operated devices are unavailable:
             {%- for b in monitored_batteries %}
@@ -516,7 +516,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Unavailable Devices"
+          title: "⚠️ Devices: {{ unavailable_devices | count }} Unavailable"
           message: >-
             {%- from 'utilities.jinja' import get_integration -%}
             The following devices are unavailable:
@@ -595,7 +595,7 @@ automation:
               then:
                 - action: notify.mobile_app_ceres
                   data:
-                    title: "🔋 Batteries"
+                    title: "🔋 Batteries: Charged"
                     message: >-
                       {% set spoken_name = state_attr(battery_entity_id, 'spoken_name') %}
                       {% set name = spoken_name or state_attr(battery_entity_id, 'friendly_name') %}
@@ -625,7 +625,7 @@ automation:
           entity_id: "{{ trigger.event.data.action_data.entity_id | replace('sensor.', 'button.') ~ '_replaced' }}"
       - action: notify.mobile_app_ceres
         data:
-          title: "🔋 Batteries"
+          title: "🔋 Batteries: Replenished"
           message: >-
             {% set battery_entity_id = trigger.event.data.action_data.entity_id %}
             {% set spoken_name = state_attr(battery_entity_id, 'spoken_name') %}
@@ -722,7 +722,7 @@ automation:
             then:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ Devices"
+                  title: "⚠️ Devices: Baby Monitor"
                   message: "The baby monitor is offline."
                   data:
                     group: "nursery"
@@ -743,7 +743,7 @@ automation:
                 then:
                   - action: notify.mobile_app_ceres
                     data:
-                      title: "⚠️ Devices"
+                      title: "🧸 Devices: Baby Monitor"
                       message: "The baby monitor was offline."
                       data:
                         group: "nursery"
@@ -789,7 +789,7 @@ automation:
             then:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ Devices"
+                  title: "⚠️ Devices: Doorbell"
                   message: "The doorbell is offline."
                   data:
                     group: "doorbell"
@@ -810,7 +810,7 @@ automation:
                 then:
                   - action: notify.mobile_app_ceres
                     data:
-                      title: "⚠️ Devices"
+                      title: "🔔 Devices: Doorbell"
                       message: "The doorbell was offline."
                       data:
                         group: "doorbell"

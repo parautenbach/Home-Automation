@@ -274,7 +274,11 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "💧 Dam Levels"
+          title: >-
+            {% set this_week = states('sensor.cape_town_major_dams_total_level_this_week') | float(0) %}
+            {% set last_week = states('sensor.cape_town_major_dams_total_level_last_week') | float(0) %}
+            {% set arrow = '↑' if this_week > last_week else '↓' if this_week < last_week else '' %}
+            💧 Dams: {{ this_week }}% {{ arrow }}
           message: >-
             {% set this_week = states('sensor.cape_town_major_dams_total_level_this_week') | float(0) %}
             {% set last_week = states('sensor.cape_town_major_dams_total_level_last_week') | float(0) %}

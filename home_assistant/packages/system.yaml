@@ -655,7 +655,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: Disk Usage {{ states('sensor.disk_use_percent') }}%"
           message: "Server disk usage is {{ states('sensor.disk_use_percent') }}%!"
           data:
             group: "system-disk-space"
@@ -670,7 +670,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: SMS Balance Low"
           message: "Clickatell SMS balance is low: R{{ '%.2f' | format(states('sensor.clickatell_balance') | float) }}."
           data:
             group: "system-clickatell-balance"
@@ -724,7 +724,7 @@ automation:
           - input_boolean.server_shut_down_automatically
       - action: notify.mobile_app_ceres
         data:
-          title: "{{ '✅' if shut_down_cleanly else '⚠️' }} System"
+          title: "{{ '🟢 System: HA Restarted' if shut_down_cleanly else '⚠️ System: Unclean Restart' }}"
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
             {% if shut_down_cleanly %}
@@ -750,7 +750,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: Load {{ states('sensor.load_15m') }}"
           # https://community.home-assistant.io/t/convert-trigger-for-into-a-relative-age/196979
           message: "The server's load has been {{ states('sensor.load_15m') }} for {{ trigger.for.seconds // 60 }} min."
           data:
@@ -767,7 +767,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: Memory {{ states('sensor.memory_use_percent') }}%"
           message: "The server's memory usage is high ({{ states('sensor.memory_use_percent') }}%)."
           data:
             group: "system-resources"
@@ -807,7 +807,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: No Recent Backup"
           # https://community.home-assistant.io/t/duplicate-ios-companion-app-notifications/406161
           message: "No recent backup found."
           data:
@@ -831,7 +831,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: No Recent DB Backup"
           message: "No recent DB backup found."
           data:
             group: "system-backup"
@@ -851,7 +851,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "💾 System"
+          title: "💾 System: Backup Made"
           message: "A new Home Assistant backup was made."
           data:
             group: "system-backup"
@@ -866,7 +866,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🪫 System"
+          title: "🪫 System: Server Battery Low"
           message: "Server battery is running low!"
           data:
             group: "system-battery"
@@ -912,7 +912,7 @@ automation:
           entity_id: binary_sensor.electricity_feed
       - action: notify.mobile_app_ceres
         data:
-          title: "⛔️ System"
+          title: "⛔️ System: Shutdown {{ timeout }} sec"
           message: "Server will shut down in {{ timeout }} sec."
           data:
             group: "system-general"
@@ -926,7 +926,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "⚠️ System"
+              title: "🟢 System: Shutdown Cancelled"
               message: "Server shutdown cancelled: Power was restored."
               data:
                 group: "system-general"
@@ -939,7 +939,7 @@ automation:
               entity_id: binary_sensor.electricity_feed
           - action: notify.mobile_app_ceres
             data:
-              title: "⛔️ System"
+              title: "⛔️ System: Shutting Down"
               message: "Server shutting down."
               data:
                 group: "system-general"
@@ -974,7 +974,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Automations"
+          title: "⚠️ System: Automation Faults"
           message: >-
             {% set n = states('sensor.faulty_automations') | int(0) %}
             {% set automations = state_attr('sensor.faulty_automations', 'automations') %}

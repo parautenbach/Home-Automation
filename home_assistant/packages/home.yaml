@@ -510,7 +510,7 @@ script:
     sequence:
       - action: notify.family
         data:
-          title: "🕓 Home ETA"
+          title: "🕓 Pieter Home ETA: ~{{ (now().timestamp() + (states('sensor.google_travel_time') | float - 5)*60) | timestamp_custom('%H:%M', True) }}"
           # subtract 5 min because we're already on our way when we leave the zone
           message: "Pieter left work and will be home at {{ (now().timestamp() + (states('sensor.google_travel_time') | float - 5)*60) | timestamp_custom('%H:%M', True) }}."
           data:
@@ -847,7 +847,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⏰ Routine Reminder"
+          title: "⏰ Routine: Bedtime Check"
           message: "Remember to check the pets’ food and water, and to leave a window open for the cats."
           data:
             url: homeassistant://navigate/lovelace-main/main
@@ -1013,7 +1013,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "👷 Special Mode"
+          title: "👷 Contractor Mode: On"
           message: "Contractor mode enabled."
           data:
             actions:
@@ -1034,7 +1034,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "👷 Special Mode"
+          title: "👷 Contractor Mode: Off"
           message: "Contractor mode disabled."
           data:
             actions:
@@ -1159,7 +1159,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "👷 Special Mode"
+          title: "👷 Contractor Mode: Still On"
           message: "Contractor mode is still enabled."
           data:
             actions:
@@ -1222,7 +1222,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🧳 Special Mode"
+          title: "🧳 Guest Mode: On"
           message: "Guest mode enabled."
           data:
             actions:
@@ -1242,7 +1242,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🧳 Special Mode"
+          title: "🧳 Guest Mode: Off"
           message: "Guest mode disabled."
           data:
             actions:
@@ -1317,7 +1317,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⏰ Routine Change"
+          title: "⏰ Routine: Vacation Start"
           message: "Wake-up lights will be suspended from tomorrow until {{ states('input_datetime.vacation_end') }}."
           data:
             group: "routine-change"
@@ -1350,7 +1350,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⏰ Routine Change"
+          title: "⏰ Routine: Vacation End"
           message: "Wake-up lights will be resumed from tomorrow at {{ states('input_datetime.wake_up_time')[:5] }}."
           data:
             group: "routine-change"
@@ -1652,24 +1652,38 @@ automation:
             tag: "routine-bedtime"
       - delay:
           seconds: 5
-      - action: notify.mobile_app_ceres
-        data:
-          title: "🛌 Sleep"
-          message: >-
+      - variables:
+          motion_changed: "{{ (states.binary_sensor.baby_monitor_motion_alarm.last_changed | as_local).strftime('%H:%M') }}"
+          # set as sleep mode went off, before the delay above. its state is in the unit
+          # the ui shows. in the sleep phase she's up in the night and will settle again,
+          # so it's not her whole sleep
+          slept_for: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
-            {% set motion_changed = (states.binary_sensor.baby_monitor_motion_alarm.last_changed | as_local).strftime('%H:%M') %}
-            {# set as sleep mode went off, before the delay above. its state is in the unit
-               the ui shows. in the sleep phase she's up in the night and will settle again,
-               so it's not her whole sleep #}
             {% set unit = state_attr('sensor.baby_last_sleep_session', 'unit_of_measurement') %}
             {% set seconds_per_unit = {'s': 1, 'min': 60, 'h': 3600, 'd': 86400}.get(unit, 1) %}
             {% set slept = (states('sensor.baby_last_sleep_session') | float(0) * seconds_per_unit) | int(0) %}
-            {% set slept_for = ' after ' ~ sec_to_hour_and_min(slept)
-                               if slept > 0 and phase in ['wake_up', 'awake'] else '' %}
+            {{ sec_to_hour_and_min(slept) if slept > 0 and phase in ['wake_up', 'awake'] else '' }}
+      - action: notify.mobile_app_ceres
+        data:
+          # without a sleep length, the title gives the time it happened. the clock shows only
+          # in the scheduled wake-up, and an empty bed while she should still be asleep
+          title: >-
+            {% set when = 'After ' ~ slept_for if slept_for else 'at ~' ~ motion_changed %}
+            {% set up_when = 'After ' ~ slept_for if slept_for else 'at ~' ~ now().strftime('%H:%M') %}
+            {% set emoji = {'sleep': '🛏️', 'wake_up': '⏰'}.get(phase, '☀️') %}
+            {% set titles = {
+                 'fell_asleep': '🌙 Sleep: Asleep at ~' ~ motion_changed,
+                 'out_of_bed': emoji ~ ' Sleep: Up ' ~ up_when,
+                 'awake_in_bed': emoji ~ ' Sleep: Awake ' ~ when,
+                 'sleep_time_over': '⏰ Sleep: Wake-Up Time'
+               } %}
+            {{ titles[reason] }}
+          message: >-
+            {% set after = ' after ' ~ slept_for if slept_for else '' %}
             {% set messages = {
                  'fell_asleep': 'Julia fell asleep around ' ~ motion_changed ~ '.',
-                 'out_of_bed': 'Julia is up' ~ slept_for ~ '.',
-                 'awake_in_bed': 'Julia woke around ' ~ motion_changed ~ slept_for ~ '.',
+                 'out_of_bed': 'Julia is up' ~ after ~ '.',
+                 'awake_in_bed': 'Julia woke around ' ~ motion_changed ~ after ~ '.',
                  'sleep_time_over': 'Sleep time is over.'
                } %}
             {{ messages[reason] }}
@@ -1900,7 +1914,7 @@ automation:
           subdirectory: "baby_monitor"
       - action: notify.mobile_app_ceres
         data:
-          title: "🧸 Nursery"
+          title: "🧸 Nursery: Motion"
           message: "Motion detected!"
           data:
             group: "nursery"
@@ -1947,7 +1961,7 @@ automation:
       # gets it knows one of us muted it
       - action: notify.mobile_app_ceres
         data:
-          title: "🧸 Nursery"
+          title: "🧸 Nursery: Alerts Muted"
           message: >-
             {% from 'security.jinja' import get_ha_actor %}
             {% set actor = get_ha_actor(trigger.event.context) %}
@@ -1975,7 +1989,7 @@ automation:
           entity_id: automation.notify_when_motion_detected_in_the_nursery
       - action: notify.mobile_app_ceres
         data:
-          title: "🧸 Nursery"
+          title: "🧸 Nursery: Alerts Unmuted"
           message: >-
             {% from 'security.jinja' import get_ha_actor %}
             {% set actor = get_ha_actor(trigger.event.context) %}
@@ -2077,7 +2091,10 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🛌 Sleep"
+          title: >-
+            {% from 'utilities.jinja' import sec_to_hour_and_min %}
+            {% set slept = (trigger.to_state.last_changed - states('sensor.child_fell_asleep') | as_datetime).total_seconds() | int(0) %}
+            🛌 Sleep: Slept {{ sec_to_hour_and_min(slept) }}
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
             {# sensor.baby_last_sleep_session updates on this same change, so it may not be set yet #}
@@ -2720,7 +2737,9 @@ automation:
           swing_mode: "both"
       - action: notify.mobile_app_ceres
         data:
-          title: "🌡️ Climate Control"
+          title: >-
+            {% set modes = {'cool': '❄️ Climate: AC Cooling', 'heat': '♨️ Climate: AC Heating'} %}
+            {{ modes.get(states('climate.living_room_ac'), '🌡️ Climate') }}
           message: >-
             {% set mode = states('climate.living_room_ac') ~ 'ing' %}
             {% set outside_temp = states('sensor.outside_temperature_filtered', rounded=True) ~ '°C' %}
@@ -3066,7 +3085,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "⏰ Routine"
+              title: "⏰ Routine: Trash Now"
               message: "Last chance to put out the trash!"
               data:
                 group: "routine-trash"
@@ -3083,7 +3102,7 @@ automation:
         else:
           - action: notify.mobile_app_ceres
             data:
-              title: "⏰ Routine"
+              title: "⏰ Routine: Trash Day"
               message: "Remember to put out the trash."
               data:
                 actions:
@@ -3138,7 +3157,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "⏰ Routine"
+              title: "⏰ Routine: Recycling Now"
               message: "Last chance to put out the recycling!"
               data:
                 group: "routine-recycling"
@@ -3155,7 +3174,7 @@ automation:
         else:
           - action: notify.mobile_app_ceres
             data:
-              title: "⏰ Routine"
+              title: "⏰ Routine: Recycling Day"
               message: "Remember to put out the recycling."
               data:
                 actions:
@@ -3237,7 +3256,7 @@ automation:
         state: "Park"
       - action: notify.mobile_app_ceres
         data:
-          title: "⏰ Routine"
+          title: "⏰ Routine: Go Home"
           message: >-
             Time to go home!
           data:
@@ -3292,7 +3311,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "⏰ Bedtime Update"
+          title: "⏰ Bedtime Update: {{ states('sensor.bedroom_ht_temperature', rounded=True) }}°C"
           message: >-
             {% set current = states('sensor.bedroom_ht_temperature', rounded=True) ~ '°C' %}
             {% set current_raw = states('sensor.bedroom_ht_temperature') | float(0) %}
@@ -3338,7 +3357,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🧺 Washing Machine"
+          title: "🧺 Washing Machine: Done"
           message: >-
             A cycle has finished. Wipe the door seal and detergent drawer, then leave both open to dry.
           data:
@@ -3373,7 +3392,7 @@ automation:
           clean: "{{ cycles > 6 }}"
       - action: notify.family
         data:
-          title: "♨️ Tumble Dryer"
+          title: "♨️ Tumble Dryer: Done"
           message: >-
             A cycle has finished. Remember to clean the door filter.
             {%- if clean %} Also check the heat exchanger and clean it carefully if necessary ({{ cycles }} cycles).{% endif %}
@@ -3412,7 +3431,7 @@ automation:
           clean: "{{ cycles > 9 }}"
       - action: notify.family
         data:
-          title: "🍽️ Dishwasher"
+          title: "🍽️ Dishwasher: Done"
           message: >-
             A cycle has finished.
             {%- if clean %} Time to clean the filter ({{ cycles }} cycles).{% endif %}
@@ -3499,7 +3518,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🧺 Washing Machine"
+          title: "🧺 Washing Machine: Drum"
           message: >-
             Time to run an empty 90°C programme to clean the drum.
           data:
@@ -3530,7 +3549,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🧺 Washing Machine"
+          title: "🧺 Washing Machine: Filter"
           message: >-
             Time to clean the drain pump filter behind the flap at the bottom front. Keep towels and a shallow tray ready for the water.
           data:
@@ -3560,7 +3579,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "♨️ Tumble Dryer"
+          title: "♨️ Tumble Dryer: Exchanger"
           message: >-
             Time to check the heat exchanger and clean it carefully if necessary ({{ states('counter.tumble_dryer_cycles') }} cycles).
           data:
@@ -3589,7 +3608,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🍽️ Dishwasher"
+          title: "🍽️ Dishwasher: Filter"
           message: >-
             Time to clean the dishwasher's filter ({{ states('counter.dishwasher_cycles') }} cycles).
           data:
@@ -3659,7 +3678,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🪫 Gaia"
+          title: "🪫 Gaia: Mouse {{ states('sensor.gaia_magic_mouse_battery') }}%"
           message: >-
             The mouse is at {{ states('sensor.gaia_magic_mouse_battery') }}%. Remember to charge it.
           data:

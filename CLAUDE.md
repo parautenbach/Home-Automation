@@ -75,6 +75,28 @@ Every automation must have a stable UUID as its `id` and a human-readable `alias
 ```
 Use `scripts/helpers/generate_uuid.sh` to generate a new UUID.
 
+### Notification Titles
+
+A title reads `<emoji> <Category>: <Headline>`, e.g. `🔋 Energy: Battery 60% ↑`. Each part has a job: the emoji shows the state at a glance, the category gives the context (a warning emoji alone doesn't say what it's about), and the headline narrows it to the one thing that changed (a level, a place, a name). Everything else goes in the message.
+
+iOS cuts a title after about 25 characters following the emoji, so the category and headline together stay around that; one or two over is fine (watchOS shows the whole title). To fit:
+
+- Name only the thing when the emoji already gives its state: `⚠️ Security: Rouvé's Garage` (open) vs `🔒 Security: Rouvé's Garage` (closed).
+- Move secondary detail into the message: durations, previous levels and reasons.
+- Leave the headline out when there is no single fact, or when it would state a doubt.
+
+Title Case throughout, with short prepositions lowercase (`Asleep at ~19:42`), one colon per title, plurals rather than code to pick singular or plural, and units as in messages (`60 sec`, `2.1 kW`, but `21°C`). A rehearsal says `[Test]` at the start of the message, not in the title.
+
+The emoji is the only icon an ordinary iOS notification can vary, so it follows the state:
+
+- ⚠️ for a problem that needs attention.
+- ⛔️ for something that failed or was blocked.
+- 🚨 for an emergency.
+- The category's own emoji for routine information and for the all-clear (`🔌 Energy: Grid Restored`, not ✅). System's is 🟢 (`🟢 System: HA Restarted`).
+- ✅ only for a check that passed.
+
+Live notifications (`live_update: true`) keep their title once started, so what changes goes in `critical_text`, `notification_icon` and `notification_icon_color`.
+
 ### Lovelace UI
 
 Four YAML dashboards are declared in `configuration.yaml`:

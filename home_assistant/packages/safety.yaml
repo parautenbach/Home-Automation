@@ -166,7 +166,7 @@ script:
       # through.
       - action: notify.mobile_app_ceres
         data:
-          title: "🔥 Safety"
+          title: "🔥 Safety: Escalating"
           message: >-
             {% set seconds = duration | int %}
             {# not sec_to_hour_and_min: it floors to whole minutes, so a 90 sec countdown
@@ -235,7 +235,10 @@ script:
           seconds: 1
       - action: notify.mobile_app_ceres
         data:
-          title: "🔥 Safety"
+          # a cancel while smoke is still detected is not an all-clear
+          title: >-
+            {% set detecting = states('sensor.smoke_detectors_in_alarm') | int(0) > 0 %}
+            {{ '⚠️ Safety: Cancelled (Smoke)' if detecting else '🔕 Safety: Cancelled' }}
           # report detection, not noise: the detector may have been hushed, and a hush is
           # a 10 min snooze rather than a resolution.
           message: >-
@@ -318,7 +321,7 @@ script:
                   security company is being dispatched. Please evacuate.
       - action: notify.mobile_app_ceres
         data:
-          title: "🚨 Safety"
+          title: "🚨 Safety: Escalated"
           message: >-
             {% set outcome = 'would have been raised and the security company dispatched'
                              if test_mode
@@ -398,7 +401,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "💧 Safety"
+          title: "💧 Safety: {{ area_name(trigger.entity_id) }}"
           message: >-
             {% set entity_id = trigger.entity_id %}
             {% set area = area_name(entity_id) | lower %}
@@ -465,25 +468,15 @@ automation:
       # could be a race condition in HA, the companion app, ios or firebase – who knows...
       - delay:
           seconds: 1
+      - variables:
+          # a forced detector state during a rehearsal comes through the "real"
+          # trigger, so the trigger id alone does not catch it
+          is_test: "{{ 'test' in trigger.id or is_state('input_boolean.smoke_escalation_test_mode', 'on') }}"
+          detector: "{{ trigger.id | replace('test_', 'binary_sensor.') if 'test' in trigger.id else trigger.entity_id }}"
       - action: notify.mobile_app_ceres
         data:
-          title: "🔥 Safety"
-          message: >-
-            {% set prefix = '' %}
-            {% set entity_id = '' %}
-            {% if 'test' in trigger.id %}
-              {% set prefix = '[Test]' %}
-              {% set entity_id = trigger.id | replace('test_', 'binary_sensor.') %}
-            {% else %}
-              {% set entity_id = trigger.entity_id %}
-            {% endif %}
-            {# a forced detector state during a rehearsal comes through the "real"
-               trigger, so the webhook check above does not catch it #}
-            {% if is_state('input_boolean.smoke_escalation_test_mode', 'on') %}
-              {% set prefix = '[Test]' %}
-            {% endif %}
-            {% set area = area_name(entity_id) | lower %}
-            {{ prefix }} Smoke has been detected in the {{ area }}!
+          title: "🔥 Safety: {{ area_name(detector) }}"
+          message: "{{ '[Test] ' if is_test else '' }}Smoke has been detected in the {{ area_name(detector) | lower }}!"
           data:
             group: "home-safety"
             url: homeassistant://navigate/lovelace-main/security
@@ -677,13 +670,9 @@ automation:
           seconds: 1
       - action: notify.mobile_app_ceres
         data:
-          title: "🔥 Safety"
+          title: "🔕 Safety: Smoke Cleared"
           message: >-
-            {% set prefix = '' %}
-            {% if is_state('input_boolean.smoke_escalation_run_is_test', 'on') %}
-              {% set prefix = '[Test]' %}
-            {% endif %}
-            {{ prefix }} The smoke has cleared. The escalation has been cancelled and no panic
+            {{ '[Test]' if is_state('input_boolean.smoke_escalation_run_is_test', 'on') else '' }} The smoke has cleared. The escalation has been cancelled and no panic
             will be raised.
           data:
             group: "home-safety"
@@ -766,7 +755,7 @@ automation:
       # message: the countdown stopped because help is already on its way.
       - action: notify.mobile_app_ceres
         data:
-          title: "🚨 Safety"
+          title: "🚨 Safety: Manual Panic"
           message: >-
             A panic has been raised by hand, so the smoke countdown has been stopped.
           data:
@@ -844,7 +833,7 @@ automation:
           entity_id: input_boolean.smoke_escalation_test_mode
       - action: notify.mobile_app_ceres
         data:
-          title: "🔥 Safety"
+          title: "⚙️ Safety: Test Mode Off"
           message: "[Test] Smoke escalation test mode was left on and has been turned off."
           data:
             group: "home-safety"
@@ -993,7 +982,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Safety"
+          title: "⚠️ Safety: Detectors Missing"
           message: >-
             {%- set seen = state_attr('sensor.smoke_detectors_in_alarm', 'detectors') or [] -%}
             Expected {{ states('input_number.smoke_detectors_expected') | int(0) }} smoke detectors,
@@ -1045,7 +1034,7 @@ automation:
               then:
                 - action: notify.mobile_app_ceres
                   data:
-                    title: "✅ Safety Check"
+                    title: "⏰ Safety: Test Detectors"
                     message: >-
                       {% set area = area_name(repeat.item) | lower %}
                       Please test the {{ area }}'s smoke detector by pressing and holding the button for 3 sec.

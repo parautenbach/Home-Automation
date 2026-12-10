@@ -468,7 +468,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "⛑️ Health"
+          title: "⛑️ Health: Pollen {{ trigger.to_state.attributes.label | title }}"
           # https://community.home-assistant.io/t/trigger-to-from-attribute/325345
           # https://community.home-assistant.io/t/access-attribute-of-from-state/380497
           message: >-

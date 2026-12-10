@@ -47,7 +47,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🔥 Environment"
+          title: "🔥 Environment: FDI {{ states('sensor.winelands_fdi') }}"
           message: >-
             The risk of fires is high. FDI: {{ states('sensor.winelands_fdi') }}.
           data:

@@ -387,7 +387,7 @@ automation:
         state: "on"
       - action: notify.family
         data:
-          title: "⚠️ Security"
+          title: "⚠️ Security: Foyer Motion"
           message: "Motion detected!"
           data:
             group: "security-camera-snapshots"

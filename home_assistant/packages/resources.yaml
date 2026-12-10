@@ -1139,7 +1139,15 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🔌 Energy"
+          # an unconfirmed cut gets no headline, as the title is no place for a doubt
+          title: >-
+            {%- if is_state('binary_sensor.grid_feed', 'on') -%}
+              🔌 Energy: Grid Restored
+            {%- elif is_state('binary_sensor.solarassistant_bridge', 'off') or is_state('binary_sensor.solarassistant_activity', 'off') -%}
+              ⚠️ Energy
+            {%- else -%}
+              ⚠️ Energy: Grid Cut
+            {%- endif -%}
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
             {% set seconds = (as_timestamp(now_dt) - as_timestamp(trigger.from_state.last_changed)) | int %}
@@ -1199,7 +1207,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🔌 Energy"
+          title: "{{ '🔌 Energy: Mains Restored' if is_state('binary_sensor.electricity_feed', 'on') else '⚠️ Energy: Mains Cut' }}"
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
             {% set seconds = (as_timestamp(utcnow()) - as_timestamp(trigger.from_state.last_changed)) | int %}
@@ -1304,7 +1312,16 @@ automation:
           battery_soc: "{{ states('sensor.battery_state_of_charge') | int(0) }}"
       - action: notify.mobile_app_ceres
         data:
-          title: "🔋 Energy"
+          title: >-
+            {%- if battery_soc >= 100 -%}
+              🔋 Energy: Battery Full
+            {%- elif is_state('sensor.battery_status', 'Charging') -%}
+              🔋 Energy: Battery {{ battery_soc }}% ↑
+            {%- elif is_state('sensor.battery_status', 'Discharging') -%}
+              🔋 Energy: Battery {{ battery_soc }}% ↓
+            {%- else -%}
+              🔋 Energy: Battery {{ battery_soc }}%
+            {%- endif -%}
           message: >-
             {# we're assuming we will never get to 0% SOC – not coding for that edge case; it will work, but the wording will be awkward #}
             {% set threshold = states('sensor.capacity_charge_point') %}
@@ -1394,7 +1411,7 @@ automation:
             sequence:
               - action: notify.family
                 data:
-                  title: "🪫 Energy"
+                  title: "🪫 Energy: Battery {{ battery_soc }}%"
                   message: "{{ message }}"
                   data:
                     group: "home-electricity"
@@ -1407,7 +1424,7 @@ automation:
         default:
           - action: notify.family
             data:
-              title: "🪫 Energy"
+              title: "🪫 Energy: Battery {{ battery_soc }}%"
               message: "{{ message }}"
               data:
                 group: "home-electricity"
@@ -1457,7 +1474,7 @@ automation:
           entity_id: "{{ appliances }}"
       - action: notify.family
         data:
-          title: "🪫 Energy"
+          title: "🪫 Energy: Appliances Off"
           message: "{{ message }}"
           data:
             group: "home-electricity"
@@ -1473,14 +1490,14 @@ automation:
         for:
           minutes: 1
     actions:
+      - variables:
+          current_power_with_unit: >-
+            {% set current_power = states('sensor.grid_power') | int(0) %}
+            {{ current_power ~ ' W' if current_power < 1000 else (current_power / 1000) | round(1) ~ ' kW' }}
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Energy"
+          title: "⚠️ Energy: Grid Charging"
           message: >-
-            {% set current_power = states('sensor.grid_power') | int(0) %}
-            {% set current_power_with_unit =
-              current_power ~ ' W' if current_power < 1000
-              else (current_power / 1000) | round(1) ~ ' kW' %}
             {% set for_minutes = trigger.for.seconds // 60 %}
             The backup power system has been continuously charging from the grid for {{ for_minutes }} min, drawing {{ current_power_with_unit }} currently.
           data:
@@ -1505,7 +1522,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "⚠️ Energy"
+          title: "⚠️ Energy: Inverter Load {{ states('sensor.load_percentage') | int(0) }}%"
           message: >-
             {% set load_percentage = states('sensor.load_percentage') | int(0) %}
             {# why does load_power != home_power? #}
@@ -1601,7 +1618,7 @@ automation:
             sequence:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ System"
+                  title: "🟢 System: Solar Assistant"
                   message: >-
                     {% from 'utilities.jinja' import sec_to_hour_and_min %}
                     {% set last_ceased = states('input_datetime.solarassistant_activity_ceased') | as_timestamp %}
@@ -1647,7 +1664,7 @@ automation:
           duration: "00:01:00"
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ System"
+          title: "⚠️ System: Solar Assistant"
           message: >-
             {# not last_changed, which a restart resets while the outage carries on #}
             {% set last_ceased = states('input_datetime.solarassistant_activity_ceased') | as_timestamp %}
@@ -1794,7 +1811,12 @@ automation:
       #       url: homeassistant://navigate/lovelace-main/resources
       - action: notify.mobile_app_ceres
         data:
-          title: "⚙️ Energy"
+          title: >-
+            {%- if is_state('input_boolean.set_charge_point_error', 'off') or is_state('sensor.charge_mode', states('input_text.last_charge_mode')) -%}
+              ⚙️ Energy: {{ states('sensor.charge_mode') }}
+            {%- else -%}
+              ⚠️ Energy: Mode Not Set
+            {%- endif -%}
           message: >-
             {% set charge_mode = states('sensor.charge_mode') | lower %}
             {% set last_charge_mode = states('input_text.last_charge_mode') | lower %}
@@ -1903,7 +1925,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "⚙️ Energy"
+              title: "⚙️ Energy: Override to {{ new_threshold }}%"
               message: >-
                 The backup power system's current battery charge threshold has been changed to {{ new_threshold }}% with grid charging allowed to protect against loadshedding.
               data:
@@ -1912,7 +1934,7 @@ automation:
         else:
           - action: notify.mobile_app_ceres
             data:
-              title: "⚙️ Energy"
+              title: "⚠️ Energy: Override Failed"
               message: >-
                 The backup power system's current battery charge threshold and grid charge setting couldn't be changed to protect against loadshedding.
               data:
@@ -1936,7 +1958,9 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "🗒️ Energy"
+          title: >-
+            {% set utilisation = states('sensor.solar_energy_utilisation_today') | int(0) %}
+            {{ '🗒️ Energy: Solar ' ~ utilisation ~ '% Utilised' if utilisation > 0 else '🗒️ Energy' }}
           message: >-
             {% set consumption = states('sensor.daily_solar_energy_consumption') | float(0) %}
             {% set forecast_today = states('sensor.average_solar_energy_forecast_today') | float(0) | round(1) %}
@@ -1970,7 +1994,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Energy"
+          title: "⚠️ Energy: Shutdown at {{ trigger.to_state.state | int(0) }}%"
           message: >-
             {% set from = trigger.from_state.state | int(0) %}
             {% set to = trigger.to_state.state | int(0) %}
@@ -2003,7 +2027,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Energy"
+          title: "⚠️ Energy: Battery {{ states('sensor.battery_state_of_charge') | int(0) }}%"
           message: >-
             {% set charge = states('sensor.battery_state_of_charge') | int(0) %}
             {% set target = states('sensor.capacity_charge_point') | int(0) %}
@@ -2034,7 +2058,9 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🌡️ Energy"
+          title: >-
+            {% set name = state_attr(trigger.entity_id, 'friendly_name') | replace(' Temperature High', '') | replace('Inverter Battery', 'Battery') %}
+            🌡️ Energy: {{ name }} {{ states(state_attr(trigger.entity_id, 'source')) | float(0) | round(0) | int }}°C
           message: >-
             {% set temperature = states(state_attr(trigger.entity_id, 'source')) | float(0) | round(1) %}
             {% set threshold = state_attr(trigger.entity_id, 'threshold') | int(0) %}
@@ -2073,7 +2099,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🌡️ Energy"
+          title: "🌡️ Energy: {{ state_attr(trigger.entity_id, 'friendly_name') | replace(' Temperature High', '') | replace('Inverter Battery', 'Battery') }} Cooled"
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
             {% set temperature = states(state_attr(trigger.entity_id, 'source')) | float(0) | round(1) %}
@@ -2140,7 +2166,7 @@ automation:
       # night (normal) vs day (critical)?
       - action: notify.mobile_app_ceres
         data:
-          title: "⏱️ Energy"
+          title: "⏱️ Energy: Geyser Running Long"
           message: >-
             The geyser has been heating for {{ trigger.for.seconds // 60 }} min.
           data:
@@ -2166,7 +2192,7 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚙️ Energy"
+          title: "⚙️ Energy: Charge Points {{ 'On' if trigger.to_state.state | bool(False) else 'Off' }}"
           message: >-
             {% set is_enabled = trigger.to_state.state | bool(False) %}
             {% set user_id = states.context.user_id %}
@@ -2211,7 +2237,7 @@ automation:
           minutes: "{{ trigger.for.seconds // 60 }}"
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Energy"
+          title: "⚠️ Energy: Tenant Usage"
           message: "The tenant's power consumption has been {{ power }} kW for {{ minutes }} min while on backup power."
           data:
             group: "tenant-electricity"

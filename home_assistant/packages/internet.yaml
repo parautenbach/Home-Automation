@@ -263,7 +263,8 @@ automation:
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Internet"
+          title: >-
+            {{ '⚠️ Internet: Outage' if trigger.to_state.state == 'off' else '🌐 Internet: Restored' }}
           message: >-
             {% from 'utilities.jinja' import sec_to_hour_and_min %}
             {% set seconds = max((as_timestamp(utcnow()) - as_timestamp(trigger.from_state.last_changed)) | int(0), 60) %}
@@ -349,7 +350,7 @@ automation:
                   seconds: 1
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ Network"
+                  title: "🛜 Network: {{ state_attr(trigger.entity_id, 'friendly_name') }}"
                   message: >-
                     {% from 'utilities.jinja' import sec_to_hour_and_min %}
                     {% set input_datetime_entity_id = trigger.entity_id | replace('binary_sensor', 'input_datetime') ~ '_disconnected' %}
@@ -387,7 +388,9 @@ automation:
           {{ is_state(binary_sensor, 'off') }}
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Network"
+          title: >-
+            {% set binary_sensor_entity_id = trigger.event.data.entity_id | replace('timer', 'binary_sensor') | replace('_disconnected', '') %}
+            ⚠️ Network: {{ state_attr(binary_sensor_entity_id, 'friendly_name') }}
           message: >-
             {% set binary_sensor_entity_id = trigger.event.data.entity_id | replace('timer', 'binary_sensor') | replace('_disconnected', '') %}
             {% set extender_name = state_attr(binary_sensor_entity_id, 'friendly_name') | lower %}

@@ -316,7 +316,7 @@ automation:
         then:
           - action: notify.family
             data:
-              title: "🔔 Security"
+              title: "🔔 Security: Doorbell Rang"
               message: "The doorbell rang."
               data:
                 group: "doorbell"
@@ -348,7 +348,7 @@ automation:
         else:
           - action: notify.family
             data:
-              title: "🔔 Security"
+              title: "🔔 Security: Doorbell Rang"
               message: "The doorbell rang. (No image available.)"
               data:
                 group: "doorbell"
@@ -495,19 +495,16 @@ automation:
                 - condition: template
                   value_template: "{{ is_state(repeat.item, 'open') }}"
               then:
+                # the title's name in title case, the message's opens a sentence
+                - variables:
+                    title_name: >-
+                      {{ {'cover.garage_doors_lhs': "Rouvé's Garage", 'cover.garage_doors_rhs': "Pieter's Garage", 'cover.main_gate': 'Main Gate'}[repeat.item] }}
+                    message_name: >-
+                      {{ {'cover.garage_doors_lhs': "Rouvé's garage door", 'cover.garage_doors_rhs': "Pieter's garage door", 'cover.main_gate': 'The main gate'}[repeat.item] }}
                 - action: notify.mobile_app_ceres
                   data:
-                    title: "⚠️ Security"
-                    message: >-
-                      {% set name = None %}
-                      {% if repeat.item | regex_search("lhs", ignorecase=True) %}
-                        {% set name = "Rouvé's garage door" %}
-                      {% elif repeat.item | regex_search("rhs", ignorecase=True) %}
-                        {% set name = "Pieter's garage door" %}
-                      {% else %}
-                        {% set name = "The main gate" %}
-                      {% endif %}
-                      {{ name }} is open.
+                    title: "⚠️ Security: {{ title_name }}"
+                    message: "{{ message_name }} is open."
                     data:
                       # group notifications by the timer entity
                       group: "timer.{{ repeat.item | replace('cover.', '') }}_timer"
@@ -581,6 +578,14 @@ automation:
         event_type: timer.finished
         event_data:
           entity_id: timer.garage_doors_rhs_timer
+    variables:
+      # timer.garage_doors_lhs_timer -> cover.garage_doors_lhs
+      cover_id: "{{ trigger.event.data.entity_id | replace('timer.', 'cover.') | replace('_timer', '') }}"
+      # the title's name in title case, the message's opens a sentence
+      title_name: >-
+        {{ {'cover.garage_doors_lhs': "Rouvé's Garage", 'cover.garage_doors_rhs': "Pieter's Garage", 'cover.main_gate': 'Main Gate'}[cover_id] }}
+      message_name: >-
+        {{ {'cover.garage_doors_lhs': "Rouvé's garage door", 'cover.garage_doors_rhs': "Pieter's garage door", 'cover.main_gate': 'The main gate'}[cover_id] }}
     mode: queued
     conditions:
       - condition: or
@@ -610,25 +615,16 @@ automation:
       # and this also skips the timer.start below rather than re-arming a zombie timer
       - condition: template
         value_template: >-
-          {{ is_state(trigger.event.data.entity_id | replace('_timer', '') | replace('timer', 'cover'), 'open') }}
+          {{ is_state(cover_id, 'open') }}
       # https://companion.home-assistant.io/docs/notifications/critical-notifications/
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Security"
-          # timer.garage_doors_lhs_timer -> Pieter's garage door
+          title: "⚠️ Security: {{ title_name }}"
           message: >-
-            {% set name = None %}
-            {% if trigger.event.data.entity_id | regex_search("lhs", ignorecase=True) %}
-              {% set name = "Rouvé's garage door" %}
-            {% elif trigger.event.data.entity_id | regex_search("rhs", ignorecase=True) %}
-              {% set name = "Pieter's garage door" %}
-            {% else %}
-              {% set name = "The main gate" %}
-            {% endif %}
             {% set last_opened_entity = trigger.event.data.entity_id | replace('_timer', '_opened') | replace('timer.', 'input_datetime.') %}
             {% set last_opened = as_timestamp(states(last_opened_entity)) %}
             {% set utc_now_ts = as_timestamp(utcnow()) %}
-            {{ name }} has been left open for {{ ((utc_now_ts - last_opened) // 60) | int }} min.
+            {{ message_name }} has been left open for {{ ((utc_now_ts - last_opened) // 60) | int }} min.
           data:
             # https://github.com/home-assistant/iOS/issues/579
             # https://github.com/home-assistant/iOS/issues/215
@@ -658,7 +654,7 @@ automation:
                 authenticationRequired: true
             action_data:
               # convert this to the cover entity to use in the automation that receives this
-              cover_id: "{{ trigger.event.data.entity_id | replace('_timer', '') | replace('timer', 'cover') }}"
+              cover_id: "{{ cover_id }}"
               timer_id: "{{ trigger.event.data.entity_id }}"
             push:
               # perhaps one day it will be possible to use a template to only make it critical under certain conditions
@@ -793,6 +789,12 @@ automation:
               - condition: template
                 value_template: "{{ trigger.id == 'timer' and trigger.event.event_type != 'timer.cancelled' and is_state(cover_id, 'open') }}"
             sequence:
+              # the alert re-arms an idle timer, so it fires started, not restarted: tell an
+              # overdue cover from a fresh one by how long it has been open instead
+              - variables:
+                  overdue: >-
+                    {% set opened = as_timestamp(states('input_datetime.' ~ cover_id | replace('cover.', '') ~ '_opened'), 0) %}
+                    {{ now().timestamp() - opened > 60 }}
               - action: notify.mobile_app_ceres
                 data:
                   # the title can't change once started
@@ -814,8 +816,13 @@ automation:
                       Since {{ (states('input_datetime.' ~ cover_id | replace('cover.', '') ~ '_opened') | as_datetime).strftime('%H:%M') }}
                     chronometer: true
                     when: "{{ as_timestamp(state_attr(timer_id, 'finishes_at')) | int }}"
-                    notification_icon: "{{ 'mdi:gate-open' if cover_id == 'cover.main_gate' else 'mdi:garage-open-variant' }}"
-                    notification_icon_color: "#03A9F4"
+                    notification_icon: >-
+                      {% if cover_id == 'cover.main_gate' %}
+                        {{ 'mdi:gate-alert' if overdue else 'mdi:gate-open' }}
+                      {% else %}
+                        {{ 'mdi:garage-alert-variant' if overdue else 'mdi:garage-open-variant' }}
+                      {% endif %}
+                    notification_icon_color: "{{ '#F44336' if overdue else '#03A9F4' }}"
                     # the default, but stated since the bar drains as the alert nears
                     progress_bar_direction: decreasing
                     silent: true
@@ -839,6 +846,12 @@ automation:
       to: "closed"
       # prevent false positive due to flaky connectivity or after loadshedding and sensors being unavailable
       not_from: "unavailable"
+    variables:
+      # the title's name in title case, the message's opens a sentence
+      title_name: >-
+        {{ {'cover.garage_doors_lhs': "Rouvé's Garage", 'cover.garage_doors_rhs': "Pieter's Garage", 'cover.main_gate': 'Main Gate'}[trigger.entity_id] }}
+      message_name: >-
+        {{ {'cover.garage_doors_lhs': "Rouvé's garage door", 'cover.garage_doors_rhs': "Pieter's garage door", 'cover.main_gate': 'The main gate'}[trigger.entity_id] }}
     mode: queued
     conditions:
       condition: template
@@ -863,20 +876,11 @@ automation:
           seconds: 1
       - action: notify.mobile_app_ceres
         data:
-          title: "⚠️ Security"
-          # cover.garage_doors_rhs -> Pieter's garage door
+          title: "🔒 Security: {{ title_name }}"
           message: >-
-            {% set name = None %}
-            {% if trigger.entity_id | regex_search("lhs", ignorecase=True) %}
-              {% set name = "Rouvé's garage door" %}
-            {% elif trigger.entity_id | regex_search("rhs", ignorecase=True) %}
-              {% set name = "Pieter's garage door" %}
-            {% else %}
-              {% set name = "The main gate" %}
-            {% endif %}
             {% set last_opened_entity = trigger.entity_id | replace('cover', 'input_datetime') ~ "_opened" %}
             {% set last_opened = as_timestamp(states(last_opened_entity)) %}
-            {{ name }} has been closed after {{ ((as_timestamp(utcnow()) - last_opened) // 60) | int }} min.
+            {{ message_name }} has been closed after {{ ((as_timestamp(utcnow()) - last_opened) // 60) | int }} min.
           data:
             # the timer entity
             # cover.garage_doors_rhs -> timer.garage_doors_rhs_timer
@@ -904,15 +908,11 @@ automation:
         state: "off"
     actions:
       - variables:
+          title_name: >-
+            {{ {'cover.garage_doors_lhs': "Rouvé's Garage", 'cover.garage_doors_rhs': "Pieter's Garage"}[trigger.entity_id] }}
           message: >-
-            {% set name = None %}
-            {% if trigger.entity_id | regex_search("lhs", ignorecase=True) %}
-              {% set name = "Rouvé's garage door" %}
-            {% else %}
-              {% set name = "Pieter's garage door" %}
-            {% endif %}
-            {% set action = 'opened' if (trigger.to_state.state == 'open') else 'closed' %}
-            {{ name }} has been {{ action }}.
+            {% set names = {'cover.garage_doors_lhs': "Rouvé's garage door", 'cover.garage_doors_rhs': "Pieter's garage door"} %}
+            {{ names[trigger.entity_id] }} has been {{ 'opened' if trigger.to_state.state == 'open' else 'closed' }}.
       # https://companion.home-assistant.io/docs/notifications/notification-commands#request-location-updates
       - action: notify.mobile_app_ceres
         data:
@@ -933,7 +933,7 @@ automation:
             sequence:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ Security"
+                  title: "⚠️ Security: {{ title_name }}"
                   message: "{{ message }}"
                   data:
                     group: "{{ trigger.entity_id }}"
@@ -950,7 +950,7 @@ automation:
         default:
           - action: notify.mobile_app_ceres
             data:
-              title: "⚠️ Security"
+              title: "⚠️ Security: {{ title_name }}"
               message: "{{ message }}"
               data:
                 group: "{{ trigger.entity_id }}"
@@ -1015,7 +1015,7 @@ automation:
             sequence:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ Security"
+                  title: "⚠️ Security: Main Gate"
                   message: "{{ message }}"
                   data:
                     group: "{{ trigger.entity_id }}"
@@ -1033,7 +1033,7 @@ automation:
         default:
           - action: notify.mobile_app_ceres
             data:
-              title: "⚠️ Security"
+              title: "⚠️ Security: Main Gate"
               message: "{{ message }}"
               data:
                 group: "{{ trigger.entity_id }}"
@@ -1063,7 +1063,7 @@ automation:
             sequence:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "⚠️ Security"
+                  title: "⚠️ Security: Cabinet Opened"
                   message: >-
                     The backup power system's cabinet has been opened!
                   data:
@@ -1077,7 +1077,7 @@ automation:
         default:
           - action: notify.mobile_app_ceres
             data:
-              title: "⚠️ Security"
+              title: "⚠️ Security: Cabinet Opened"
               message: >-
                 The backup power system's cabinet has been opened.
               data:

@@ -1318,7 +1318,7 @@ automation:
                   sequence:
                     - action: notify.family
                       data:
-                        title: "⚠️ Extreme Weather"
+                        title: "⚠️ Weather: {{ repeat.item['event'] | title }}"
                         message: "{{ message }}"
                         data:
                           group: "weather"
@@ -1331,7 +1331,7 @@ automation:
               default:
                 - action: notify.family
                   data:
-                    title: "⚠️ Extreme Weather"
+                    title: "⚠️ Weather: {{ repeat.item['event'] | title }}"
                     message: "{{ message }}"
                     data:
                       group: "weather"
@@ -1370,36 +1370,37 @@ automation:
         entity_id: binary_sensor.pieter_present
         state: "on"
     actions:
-      - action: notify.mobile_app_ceres
-        data:
-          title: "🌧️ Rain Expected"
-          message: >-
-            {# onset comes from the sensor, so the window is defined in exactly
-               one place (environment.jinja) and cannot drift from the state
-               that gated this notification #}
-            {% set onset = state_attr('binary_sensor.weather_forecast_precipitation_soon', 'onset') %}
+      # onset comes from the sensor, so the window is defined in exactly one place
+      # (environment.jinja) and cannot drift from the state that gated this notification
+      - variables:
+          onset: "{{ state_attr('binary_sensor.weather_forecast_precipitation_soon', 'onset') }}"
+          rain_time: "{{ (onset | as_datetime | as_local).strftime('%H:%M') if onset else '' }}"
+          # a night runs to 04:00, so the small hours belong to the day before: shift by that
+          # much and the count is in nights. holds for the daytime triggers above - at a
+          # pre-dawn one, "tonight" and "today" would mean different days. the window stops
+          # at 10:00 tomorrow, so onset is today, tonight or tomorrow morning
+          time_phrase: >-
             {% if onset %}
               {% set onset_local = onset | as_datetime | as_local %}
-              {% set rain_time = onset_local.strftime('%H:%M') %}
-              {# a night runs to 04:00, so the small hours belong to the day
-                 before: shift by that much and the count is in nights. holds
-                 for the daytime triggers above - at a pre-dawn one, "tonight"
-                 and "today" would mean different days #}
-              {% set anchor = onset_local - timedelta(hours=4) %}
-              {% set days = (anchor.date() - now().date()).days %}
+              {% set days = ((onset_local - timedelta(hours=4)).date() - now().date()).days %}
               {% set evening = onset_local.hour >= 18 or onset_local.hour < 4 %}
-              {# the window stops at 10:00 tomorrow, so onset is today, tonight
-                 or tomorrow morning - nothing further out to name #}
               {% if days <= 0 and evening %}
-                {% set time_phrase = "tonight" %}
+                tonight
               {% elif days <= 0 %}
-                {% set time_phrase = "later today" %}
+                later today
               {% else %}
-                {% set time_phrase = "early tomorrow" %}
+                early tomorrow
               {% endif %}
-              {# quote the total the sensor measured, and the hours it covers #}
-              {% set mm = state_attr('binary_sensor.weather_forecast_precipitation_soon', 'mm') | float(0) %}
-              {% set mm_hours = state_attr('binary_sensor.weather_forecast_precipitation_soon', 'mm_hours') | int(0) %}
+            {% endif %}
+          # the total the sensor measured, and the hours it covers
+          mm: "{{ state_attr('binary_sensor.weather_forecast_precipitation_soon', 'mm') | float(0) }}"
+          mm_hours: "{{ state_attr('binary_sensor.weather_forecast_precipitation_soon', 'mm_hours') | int(0) }}"
+      - action: notify.mobile_app_ceres
+        data:
+          # the phrase's last word: today, tonight or tomorrow
+          title: "🌧️ Weather: Rain {{ (time_phrase.split() | last | title) if onset else 'Expected' }}"
+          message: >-
+            {% if onset %}
               {% set figure = "less than 1 mm" if mm < 1 else "~%d mm" | format(mm | round(0)) %}
               {% set amount = ", with %s over %d hours from then" | format(figure, mm_hours) if mm and mm_hours else "" %}
               Rain is expected {{ time_phrase }} around {{ rain_time }}{{ amount }}. Plan accordingly.
@@ -1456,7 +1457,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "☀️ Health"
+          title: "☀️ Health: UV {{ state_attr('sensor.uv_condition', 'label') | title }}"
           message: >-
             UV radiation is {{ state_attr('sensor.uv_condition', 'label') | lower }}.
             {{ 'Stay in the shade and keep applying sunscreen, or stay indoors.'
@@ -1618,6 +1619,16 @@ automation:
               'uv_peak': ns.uv | round(1)
             } }}
           today_high: "{{ daily['weather.openweathermap']['forecast'][0]['temperature'] | int(0) }}"
+          today_low: "{{ daily['weather.openweathermap']['forecast'][0]['templow'] | int(0) }}"
+          # shared by both briefs. the icon follows the condition the brief leads with for the
+          # rest of the day, which is the wettest one still to come
+          brief_title: >-
+            {% set icons = {
+              'sunny': '☀️', 'clear-night': '🌙', 'partlycloudy': '⛅️', 'cloudy': '☁️', 'fog': '🌫️',
+              'rainy': '🌧️', 'pouring': '🌧️', 'lightning': '⛈️', 'lightning-rainy': '⛈️', 'hail': '🌨️',
+              'snowy': '🌨️', 'snowy-rainy': '🌨️', 'windy': '💨', 'windy-variant': '💨', 'exceptional': '⚠️'
+            } %}
+            {{ icons.get(rest_of_today.condition, '🌤️') }} Weather: {{ today_low }}–{{ today_high }}°C
           # the forecast peak, not the reading at wake-up, which is 0 at this hour every day of
           # the year. Moderate and up, where sunscreen is advised. The brief warns that today
           # burns; "UV Notification" above says so again when it actually crosses, so no
@@ -1684,7 +1695,7 @@ automation:
         then:
           - action: notify.mobile_app_ceres
             data:
-              title: "🌤️ Weather Brief"
+              title: "{{ brief_title }}"
               message: >-
                 {% set later_condition = condition_words.get(rest_of_today.condition, rest_of_today.condition | replace('-', ' ')) %}
                 {# how it feels reads as one sentence about the air, not two readings bolted together:
@@ -1874,7 +1885,7 @@ automation:
             then:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "🌤️ Weather Brief"
+                  title: "{{ brief_title }}"
                   # ios push cuts the message at 256 characters, mid-word - so an overlong brief drops
                   # whole sentences to fit instead
                   message: >-

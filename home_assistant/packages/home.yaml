@@ -3037,7 +3037,8 @@ automation:
 
   - alias: "Set Trash and Recycling Reminders"
     id: "0106ec38-40d7-49e5-be8f-e905c24519af"
-    initial_state: true
+    # the recycling truck comes in the morning around the time the rubbish truck comes
+    initial_state: false
     triggers:
       - trigger: time
         at: "05:00:00"

@@ -811,6 +811,11 @@ cards:
             name: Outside
             icon: mdi:sun-thermometer-outline
             uix: *card_mod_comfort_style
+      # the morning's claude brief, as it was sent
+      - type: markdown
+        title: Weather Brief
+        content: >-
+          {{ states('input_text.weather_brief') }}
       - type: conditional
         conditions:
           - condition: numeric_state

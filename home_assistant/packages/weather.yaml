@@ -40,6 +40,13 @@ input_datetime:
     has_date: true
     has_time: true
 
+# the claude brief, as last sent, for the environment view. 255 is the most an
+# input_text holds, so the brief is cut to that and the card matches the notification
+input_text:
+  weather_brief:
+    name: "Weather Brief"
+    max: 255
+
 utility_meter:
   daily_precipitation:
     unique_id: "2355938a-fdc3-4b79-bd5b-f2a68f7f55a4"
@@ -1883,19 +1890,26 @@ automation:
               - condition: template
                 value_template: "{{ ai_brief is defined and ai_brief.data is string and ai_brief.data | trim | length > 0 }}"
             then:
-              - action: notify.mobile_app_ceres
-                data:
-                  title: "{{ brief_title }}"
-                  # ios push cuts the message at 256 characters, mid-word - so an overlong brief drops
-                  # whole sentences to fit instead
-                  message: >-
+              # ios push cuts the message at 256 characters, mid-word - so an overlong brief drops
+              # whole sentences to fit instead. 255, not 256, so the helper below holds it all
+              - variables:
+                  brief: >-
                     {% set text = ai_brief.data | trim %}
-                    {% if text | length > 256 %}
-                      {% set end = text[:257].rfind('. ') %}
-                      {{ text[:end + 1] if end > 0 else text[:256] }}
+                    {% if text | length > 255 %}
+                      {% set end = text[:256].rfind('. ') %}
+                      {{ text[:end + 1] if end > 0 else text[:255] }}
                     {% else %}
                       {{ text }}
                     {% endif %}
+              - action: notify.mobile_app_ceres
+                data:
+                  title: "{{ brief_title }}"
+                  message: "{{ brief }}"
                   data:
                     url: homeassistant://navigate/lovelace-main/environment
                     group: "environment"
+              - action: input_text.set_value
+                target:
+                  entity_id: input_text.weather_brief
+                data:
+                  value: "{{ brief }}"

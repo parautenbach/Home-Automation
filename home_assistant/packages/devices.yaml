@@ -31,15 +31,15 @@ homeassistant:
       monitor: True
       # how to exclude from LTS
       # state_class: null
-    sensor.kitchen_smoke_battery:
+    sensor.kitchen_smoke_detector_battery:
       friendly_name: Kitchen Smoke Detector Battery
       spoken_name: "the kitchen smoke detector"
       monitor: True
-    sensor.braai_room_smoke_battery:
+    sensor.braai_room_smoke_detector_battery:
       friendly_name: Braai Room Smoke Detector Battery
       spoken_name: "the braai room smoke detector"
       monitor: True
-    sensor.garage_smoke_battery:
+    sensor.garage_smoke_detector_battery:
       friendly_name: Garage Smoke Detector Battery
       spoken_name: "the garage smoke detector"
       monitor: True

@@ -17,6 +17,9 @@
       - binary_sensor.baby_monitor_motion_alarm
       - binary_sensor.kitchen_motion_detector_motion
       - binary_sensor.cabinet_door
+      - binary_sensor.kitchen_smoke_detector
+      - binary_sensor.braai_room_smoke_detector
+      - binary_sensor.garage_smoke_detector
       - sensor.main_bedroom_ht_temperature
       - sensor.main_bedroom_ht_humidity
       - sensor.bedroom_ht_temperature

@@ -3,19 +3,19 @@ path: security
 icon: mdi:security
 badges:
   - type: entity
-    entity: binary_sensor.kitchen_smoke
+    entity: binary_sensor.kitchen_smoke_detector
     name: Kitchen
     show_icon: true
     show_name: true
     show_state: false
   - type: entity
-    entity: binary_sensor.braai_room_smoke
+    entity: binary_sensor.braai_room_smoke_detector
     name: Braai
     show_icon: true
     show_name: true
     show_state: false
   - type: entity
-    entity: binary_sensor.garage_smoke
+    entity: binary_sensor.garage_smoke_detector
     name: Garage
     show_icon: true
     show_name: true
@@ -363,30 +363,30 @@ cards:
           - type: custom:button-card
             template: smoke_detector
             name: "Kitchen"
-            entity: binary_sensor.kitchen_smoke
+            entity: binary_sensor.kitchen_smoke_detector
             tap_action:
               action: perform-action
-              perform_action: shell_command.mute_smoke_alarm
-              data:
-                host: shellyplussmoke-64b7080b93a4
+              perform_action: button.press
+              target:
+                entity_id: button.kitchen_smoke_detector_mute_alarm
           - type: custom:button-card
             template: smoke_detector
             name: "Braai Room"
-            entity: binary_sensor.braai_room_smoke
+            entity: binary_sensor.braai_room_smoke_detector
             tap_action:
               action: perform-action
-              perform_action: shell_command.mute_smoke_alarm
-              data:
-                host: shellyplussmoke-a0a3b3b861d0
+              perform_action: button.press
+              target:
+                entity_id: button.braai_room_smoke_detector_mute_alarm
           - type: custom:button-card
             template: smoke_detector
             name: "Garage"
-            entity: binary_sensor.garage_smoke
+            entity: binary_sensor.garage_smoke_detector
             tap_action:
               action: perform-action
-              perform_action: shell_command.mute_smoke_alarm
-              data:
-                host: shellyplussmoke-a0a3b35c5694
+              perform_action: button.press
+              target:
+                entity_id: button.garage_smoke_detector_mute_alarm
           # todo: mute flood detector
           # not possible today: https://shelly-api-docs.shelly.cloud/gen2/ComponentsAndServices/Flood
           # - type: custom:button-card
@@ -515,7 +515,7 @@ cards:
                 state_map:
                   - value: "on"
                     label: used
-              - entity: binary_sensor.kitchen_smoke
+              - entity: binary_sensor.kitchen_smoke_detector
                 label: Kitchen smoke
                 hidden_state:
                   - "off"
@@ -524,7 +524,7 @@ cards:
                 state_map:
                   - value: "on"
                     label: detected
-              - entity: binary_sensor.garage_smoke
+              - entity: binary_sensor.garage_smoke_detector
                 label: Garage smoke
                 hidden_state:
                   - "off"
@@ -533,7 +533,7 @@ cards:
                 state_map:
                   - value: "on"
                     label: detected
-              - entity: binary_sensor.braai_room_smoke
+              - entity: binary_sensor.braai_room_smoke_detector
                 label: Braai room smoke
                 hidden_state:
                   - "off"

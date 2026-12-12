@@ -310,10 +310,10 @@ forever.
 Test: its countdown blocks yours from starting.
 
 **Steps:**
-1. Dev Tools → States: set `binary_sensor.kitchen_smoke` to `on`.
+1. Dev Tools → States: set `binary_sensor.kitchen_smoke_detector` to `on`.
 2. Watch `sensor.smoke_detectors_in_alarm` go to 1 and Run Is Test to `on`.
 3. Let the countdown run out (3 min if somebody is home, otherwise 90 sec, including when presence is unknown).
-4. Set `binary_sensor.kitchen_smoke` back to `off`.
+4. Set `binary_sensor.kitchen_smoke_detector` back to `off`.
 
 **Postconditions** — three notifications, in order:
 - *"[Test] Smoke has been detected in the kitchen!"* — the T=0 critical alert. The
@@ -333,8 +333,8 @@ And:
 **Preconditions:** the common set, plus **Test Mode `on`** by hand.
 
 **Steps:**
-1. Set `binary_sensor.kitchen_smoke` to `on`. Count 1, countdown starts.
-2. Set `binary_sensor.garage_smoke` to `on`. Count 2.
+1. Set `binary_sensor.kitchen_smoke_detector` to `on`. Count 1, countdown starts.
+2. Set `binary_sensor.garage_smoke_detector` to `on`. Count 2.
 3. Set both back to `off`.
 
 **Postconditions:**
@@ -352,7 +352,7 @@ is cancelled — start again.
 
 **Preconditions:** the common set, plus **Test Mode `on`** by hand.
 
-**Steps:** set `binary_sensor.kitchen_smoke` to `on`, wait for the prompt, then set it
+**Steps:** set `binary_sensor.kitchen_smoke_detector` to `on`, wait for the prompt, then set it
 back to `off` before the countdown expires.
 
 **Postconditions:** prompt and Live Activity gone; *"[Test] The smoke has cleared. The
@@ -363,7 +363,7 @@ escalation has been cancelled and no panic will be raised."*; Run Is Test `off`.
 **Preconditions:** the common set, plus **Test Mode `on`** by hand.
 
 **Steps:**
-1. Set `binary_sensor.kitchen_smoke` to `on`, wait for the prompt.
+1. Set `binary_sensor.kitchen_smoke_detector` to `on`, wait for the prompt.
 2. Set it to `unavailable`.
 3. Set it to `off`.
 
@@ -386,12 +386,12 @@ nothing reaches the panel.
 **Preconditions:** the common set, plus **Test Mode `on`** by hand.
 
 **Steps:**
-1. Set `binary_sensor.kitchen_smoke` to `on`, wait for the prompt.
+1. Set `binary_sensor.kitchen_smoke_detector` to `on`, wait for the prompt.
 2. Dev Tools → States: set `button.home_user_panic` to the current time in ISO format with
    an offset, e.g. `2026-09-08T14:32:10.000000+02:00`. It must be within 60 sec of now —
    the automation ignores older timestamps, since a button's restored state arrives as a
    state change on startup too.
-3. Set `binary_sensor.kitchen_smoke` back to `off`.
+3. Set `binary_sensor.kitchen_smoke_detector` back to `off`.
 
 **Postconditions:**
 - the countdown stops and the prompt and Live Activity are cleared, so it cannot expire
@@ -444,7 +444,7 @@ Two scenarios, because they need different setups and fail differently.
 
 - the common set
 - **Test Mode `on`**, set by hand
-- **a countdown running** — `binary_sensor.kitchen_smoke` forced to `on` in Dev Tools →
+- **a countdown running** — `binary_sensor.kitchen_smoke_detector` forced to `on` in Dev Tools →
   States, the prompt received, Run Is Test reading `on`
 
 **Shared cleanup:** set the detector back to `off` afterwards.

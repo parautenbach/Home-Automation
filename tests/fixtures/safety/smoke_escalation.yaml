@@ -6,9 +6,9 @@ sensor.smoke_detectors_in_alarm:
   state: "0"
   attributes:
     detectors:
-      - binary_sensor.kitchen_smoke
-      - binary_sensor.braai_room_smoke
-      - binary_sensor.garage_smoke
+      - binary_sensor.kitchen_smoke_detector
+      - binary_sensor.braai_room_smoke_detector
+      - binary_sensor.garage_smoke_detector
     in_alarm: []
     unavailable_count: 0
     unavailable: []

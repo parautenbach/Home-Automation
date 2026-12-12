@@ -472,7 +472,7 @@ async def test_a_detector_going_offline_mid_alarm_does_not_clear_the_smoke(
     set_count(hass, 1)
     await hass.async_block_till_done()
 
-    set_count(hass, 0, unavailable=["binary_sensor.kitchen_smoke"])
+    set_count(hass, 0, unavailable=["binary_sensor.kitchen_smoke_detector"])
     await hass.async_block_till_done()
 
     assert not countdown_cancels
@@ -487,7 +487,7 @@ async def test_a_detector_coming_back_clear_stops_the_countdown(
     set_count(hass, 1)
     await hass.async_block_till_done()
 
-    set_count(hass, 0, unavailable=["binary_sensor.kitchen_smoke"])
+    set_count(hass, 0, unavailable=["binary_sensor.kitchen_smoke_detector"])
     await hass.async_block_till_done()
     assert not countdown_cancels
 
@@ -960,7 +960,7 @@ async def smoke_alerts(hass, load_states, setup_automation):
     return async_mock_service(hass, "script", "turn_on")
 
 
-async def detect_smoke(hass, settle, detector="binary_sensor.kitchen_smoke"):
+async def detect_smoke(hass, settle, detector="binary_sensor.kitchen_smoke_detector"):
     hass.states.async_set(detector, "on")
     await start_running()
     # the automation waits a second between clearing a notification and sending one
@@ -970,9 +970,9 @@ async def detect_smoke(hass, settle, detector="binary_sensor.kitchen_smoke"):
 @pytest.mark.parametrize(
     "detector",
     [
-        "binary_sensor.kitchen_smoke",
-        "binary_sensor.braai_room_smoke",
-        "binary_sensor.garage_smoke",
+        "binary_sensor.kitchen_smoke_detector",
+        "binary_sensor.braai_room_smoke_detector",
+        "binary_sensor.garage_smoke_detector",
     ],
 )
 async def test_the_tenant_is_told_about_smoke_anywhere_in_the_building(
@@ -994,7 +994,7 @@ async def test_the_tenant_is_not_dragged_into_a_rehearsal(
     hass.states.async_set(TEST_MODE, "on")
     await hass.async_block_till_done()
 
-    await detect_smoke(hass, settle, "binary_sensor.garage_smoke")
+    await detect_smoke(hass, settle, "binary_sensor.garage_smoke_detector")
 
     assert not smoke_alerts
 
@@ -1148,7 +1148,7 @@ async def resumes(hass, load_states, setup_automation):
         hass.states.async_set(
             "sensor.smoke_detectors_in_alarm",
             str(detectors_in_alarm),
-            {"detectors": ["binary_sensor.kitchen_smoke"], "unavailable_count": 0},
+            {"detectors": ["binary_sensor.kitchen_smoke_detector"], "unavailable_count": 0},
         )
         for entity_id, state in states.items():
             hass.states.async_set(entity_id.replace("__", "."), state)
@@ -1378,9 +1378,9 @@ async def test_a_fourth_detector_raises_the_expected_count(hass, expected_count_
     expectation has to follow it, or adding one would arm the alert forever."""
     set_detectors(
         hass,
-        "binary_sensor.kitchen_smoke",
-        "binary_sensor.braai_room_smoke",
-        "binary_sensor.garage_smoke",
+        "binary_sensor.kitchen_smoke_detector",
+        "binary_sensor.braai_room_smoke_detector",
+        "binary_sensor.garage_smoke_detector",
         "binary_sensor.loft_smoke",
     )
     await hass.async_block_till_done()
@@ -1395,7 +1395,7 @@ async def test_a_detector_dropping_out_does_not_lower_the_expected_count(
     """The whole point of the number: if a loss could rewrite it, the loss would
     become the new normal and nothing would ever be reported."""
     set_detectors(
-        hass, "binary_sensor.kitchen_smoke", "binary_sensor.braai_room_smoke"
+        hass, "binary_sensor.kitchen_smoke_detector", "binary_sensor.braai_room_smoke_detector"
     )
     await hass.async_block_till_done()
 
@@ -1484,7 +1484,7 @@ async def test_the_problem_sensor_turns_on_when_a_detector_is_no_longer_counted(
     """A detector that stops reporting its device class drops out of the membership
     without going unavailable, so this is the only thing that notices."""
     set_detectors(
-        hass, "binary_sensor.kitchen_smoke", "binary_sensor.braai_room_smoke"
+        hass, "binary_sensor.kitchen_smoke_detector", "binary_sensor.braai_room_smoke_detector"
     )
     await hass.async_block_till_done()
 

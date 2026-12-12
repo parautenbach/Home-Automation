@@ -371,11 +371,12 @@ template:
         unique_id: "d7c36279-6e70-4ef9-98b4-a105b3b4f09b"
         # sleep mode comes on after 10 min without motion, so the earliest she could have
         # fallen asleep is when the motion stopped
-        state: "{{ states.binary_sensor.baby_monitor_motion_alarm.last_changed.isoformat() }}"
+        state: "{{ states('sensor.child_last_moved') }}"
         device_class: timestamp
         icon: mdi:sleep
 
-  # the motion sensor's last_changed resets on a restart or a camera drop-out
+  # the motion sensor's last_changed resets on a restart or a camera drop-out, but this
+  # sensor doesn't
   - triggers:
       - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
@@ -418,7 +419,7 @@ template:
             {{ now().isoformat() if trigger.event.data.confidence == 'high' else this.attributes.get('last_confident_check') }}
 
   # from when she fell asleep, not when sleep mode came on. as it comes on, sensor.child_fell_asleep
-  # may still hold the previous sleep's time, so read the motion directly then
+  # may still hold the previous sleep's time, so read sensor.child_last_moved then
   - triggers:
       - trigger: state
         entity_id: input_boolean.baby_sleep_mode
@@ -431,8 +432,11 @@ template:
         unique_id: "33230253-7dd3-4074-b4fd-d5d5406f7114"
         state: >-
           {% if is_state('input_boolean.baby_sleep_mode', 'on') %}
-            {% set fell_asleep = states.binary_sensor.baby_monitor_motion_alarm.last_changed if trigger.id == 'sleep_mode'
-                                 else states('sensor.child_fell_asleep') | as_datetime %}
+            {% if trigger.id == 'sleep_mode' %}
+              {% set fell_asleep = states('sensor.child_last_moved') | as_datetime %}
+            {% else %}
+              {% set fell_asleep = states('sensor.child_fell_asleep') | as_datetime %}
+            {% endif %}
             {{ (now() - fell_asleep).total_seconds() | int(0) }}
           {% else %}
             0
@@ -1604,7 +1608,7 @@ automation:
       # the check takes a while: still means no motion since 10 min before it was asked
       still: >-
         {{ is_state('binary_sensor.baby_monitor_motion_alarm', 'off') and
-           now() - states.binary_sensor.baby_monitor_motion_alarm.last_changed > timedelta(minutes=10) }}
+           now() - states('sensor.child_last_moved') | as_datetime > timedelta(minutes=10) }}
       # what the movement triggers look for, as they stand now
       restless: >-
         {{ states('sensor.nursery_motion_bursts') | int(0) > 3 or
@@ -1653,7 +1657,11 @@ automation:
       - delay:
           seconds: 5
       - variables:
+          # when she started moving, for waking up. after a restart or a camera drop-out,
+          # this is when the camera came back instead
           motion_changed: "{{ (states.binary_sensor.baby_monitor_motion_alarm.last_changed | as_local).strftime('%H:%M') }}"
+          # when she stopped moving, for falling asleep
+          last_moved: "{{ (states('sensor.child_last_moved') | as_datetime | as_local).strftime('%H:%M') }}"
           # set as sleep mode went off, before the delay above. its state is in the unit
           # the ui shows. in the sleep phase she's up in the night and will settle again,
           # so it's not her whole sleep
@@ -1672,7 +1680,7 @@ automation:
             {% set up_when = 'After ' ~ slept_for if slept_for else 'at ~' ~ now().strftime('%H:%M') %}
             {% set emoji = {'sleep': '🛏️', 'wake_up': '⏰'}.get(phase, '☀️') %}
             {% set titles = {
-                 'fell_asleep': '🌙 Sleep: Asleep at ~' ~ motion_changed,
+                 'fell_asleep': '🌙 Sleep: Asleep at ~' ~ last_moved,
                  'out_of_bed': emoji ~ ' Sleep: Up ' ~ up_when,
                  'awake_in_bed': emoji ~ ' Sleep: Awake ' ~ when,
                  'sleep_time_over': '⏰ Sleep: Wake-Up Time'
@@ -1681,7 +1689,7 @@ automation:
           message: >-
             {% set after = ' after ' ~ slept_for if slept_for else '' %}
             {% set messages = {
-                 'fell_asleep': 'Julia fell asleep around ' ~ motion_changed ~ '.',
+                 'fell_asleep': 'Julia fell asleep around ' ~ last_moved ~ '.',
                  'out_of_bed': 'Julia is up' ~ after ~ '.',
                  'awake_in_bed': 'Julia woke around ' ~ motion_changed ~ after ~ '.',
                  'sleep_time_over': 'Sleep time is over.'

@@ -174,6 +174,13 @@ panel_custom:
     config:
       target: /config/integrations
   - name: panel-redirect
+    url_path: redirect-marketplace
+    sidebar_title: Marketplace
+    sidebar_icon: mdi:store
+    module_url: /local/panel-redirect.js
+    config:
+      target: /config/marketplace
+  - name: panel-redirect
     url_path: redirect-automations
     sidebar_title: Automations
     sidebar_icon: mdi:autorenew

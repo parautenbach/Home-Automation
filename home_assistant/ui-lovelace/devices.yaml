@@ -102,7 +102,6 @@ cards:
           name: Alerting In
           type: custom:timer-bar-card
           bar_radius: 4px
-          bar_icon: mdi:fire
     - type: glance
       entities:
         - entity: sensor.pieter_activity_type

@@ -1433,7 +1433,6 @@ cards:
               name: Duration Remainder
               type: custom:timer-bar-card
               bar_radius: 4px
-              bar_icon: mdi:flash
           - entity: sensor.eskomsepush_calls_remaining
             name: API Calls Remaining
         show_header_toggle: false

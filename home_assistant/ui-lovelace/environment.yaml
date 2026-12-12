@@ -825,7 +825,9 @@ cards:
           type: markdown
           title: "⚠️ Extreme Weather"
           content: >
-            {%- for alert in state_attr('sensor.weather_alerts', 'alert') | sort(attribute='effective') %}
+            {#- the count can be restored before the alerts after a restart #}
+            {%- set alerts = state_attr('sensor.weather_alerts', 'alert') or [] %}
+            {%- for alert in alerts | sort(attribute='effective') %}
               {%- set event = alert['event'] %}
               {%- set from = alert['effective'] | as_datetime(0) | as_local %}
               {%- set from_str = from.strftime('%A %-d %B') %}

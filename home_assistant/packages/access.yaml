@@ -943,9 +943,7 @@ automation:
                         title: "Close now"
                         icon: "sfsymbols:door.garage.closed"
                     action_data:
-                      # convert this to the cover entity to use in the automation that receives this
-                      cover_id: "{{ trigger.entity_id | replace('_timer', '') | replace('timer', 'cover') }}"
-                      timer_id: "{{ trigger.entity_id }}"
+                      cover_id: "{{ trigger.entity_id }}"
                     # todo: make critical?
         default:
           - action: notify.mobile_app_ceres
@@ -1026,9 +1024,7 @@ automation:
                         title: "Close now"
                         icon: "sfsymbols:pedestrian.gate.closed"
                     action_data:
-                      # convert this to the cover entity to use in the automation that receives this
-                      cover_id: "{{ trigger.entity_id | replace('_timer', '') | replace('timer', 'cover') }}"
-                      timer_id: "{{ trigger.entity_id }}"
+                      cover_id: "{{ trigger.entity_id }}"
                     # todo: make critical?
         default:
           - action: notify.mobile_app_ceres

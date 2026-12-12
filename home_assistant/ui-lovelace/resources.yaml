@@ -221,6 +221,36 @@ cards:
               - apex_config:
                   title:
                     text: kWh
+          # apexcharts-card is archived; move this to its replacement with the others.
+          - type: custom:apexcharts-card
+            chart_type: line
+            span:
+              start: day
+            all_series_config:
+              stroke_width: 2
+              curve: stepline
+            apex_config:
+              legend:
+                show: true
+            series:
+              # open-meteo's quarter-hour forecast in wh, times four for the mean power
+              - entity: sensor.energy_production_today
+                name: Forecast
+                data_generator: |
+                  return Object.entries(entity.attributes.wh_period_15m || {})
+                    .map(([time, wh]) => [new Date(time).getTime(), wh * 4]);
+              - entity: sensor.pv_power
+                name: Actual
+                extend_to: now
+                group_by:
+                  func: avg
+                  duration: 15min
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config:
+                  title:
+                    text: W
       - type: horizontal-stack
         cards:
           - type: custom:apexcharts-card
@@ -1403,6 +1433,7 @@ cards:
               name: Duration Remainder
               type: custom:timer-bar-card
               bar_radius: 4px
+              bar_icon: mdi:flash
           - entity: sensor.eskomsepush_calls_remaining
             name: API Calls Remaining
         show_header_toggle: false

@@ -102,6 +102,7 @@ cards:
           name: Alerting In
           type: custom:timer-bar-card
           bar_radius: 4px
+          bar_icon: mdi:fire
     - type: glance
       entities:
         - entity: sensor.pieter_activity_type
@@ -312,7 +313,7 @@ cards:
             title: Battery Maintenance Log
           filter:
             include:
-              - entity_id: "sensor.*_battery_last_replaced"
+              - entity_id: "/^sensor\\..*_battery_last_re(placed|charged)$/"
           sort:
             method: last_changed
             reverse: true
@@ -322,7 +323,7 @@ cards:
             title: Battery Maintenance
           filter:
             include:
-              - entity_id: "button.*_battery_replaced"
+              - entity_id: "/^button\\..*_battery_re(placed|charged)$/"
                 options:
                   type: button
                   tap_action:

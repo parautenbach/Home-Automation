@@ -67,18 +67,22 @@ cards:
             name: Front Lawn
             type: custom:timer-bar-card
             bar_radius: 4px
+            bar_icon: mdi:water
           - entity: timer.irrigation_front_beds
             name: Front Beds
             type: custom:timer-bar-card
             bar_radius: 4px
+            bar_icon: mdi:water
           - entity: timer.irrigation_rear_lawn
             name: Rear Lawn
             type: custom:timer-bar-card
             bar_radius: 4px
+            bar_icon: mdi:water
           - entity: timer.irrigation_rear_beds
             name: Rear Beds
             type: custom:timer-bar-card
             bar_radius: 4px
+            bar_icon: mdi:water
       - type: custom:fold-entity-row
         head:
           type: section

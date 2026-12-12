@@ -10,6 +10,7 @@ cards:
         cards:
           - type: gauge
             entity: sensor.internet_speed_in
+            name: Download Traffic
             min: 0
             max: 60
             severity:
@@ -18,6 +19,7 @@ cards:
               red: 25
           - type: gauge
             entity: sensor.internet_speed_out
+            name: Upload Traffic
             min: 0
             max: 60
             severity:
@@ -295,8 +297,10 @@ cards:
   - type: statistics-graph
     title: Daily Usage
     entities:
-      - sensor.daily_internet_usage_in_64
-      - sensor.daily_internet_usage_out_64
+      - entity: sensor.daily_internet_usage_in_64
+        name: Downloads
+      - entity: sensor.daily_internet_usage_out_64
+        name: Uploads
     days_to_show: 7
     period: day
     chart_type: bar

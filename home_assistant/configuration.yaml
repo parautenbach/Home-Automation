@@ -179,7 +179,7 @@ panel_custom:
     sidebar_icon: mdi:store
     module_url: /local/panel-redirect.js
     config:
-      target: /config/marketplace
+      target: /marketplace
   - name: panel-redirect
     url_path: redirect-automations
     sidebar_title: Automations

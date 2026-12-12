@@ -49,13 +49,14 @@ input_boolean:
     icon: mdi:water-off-outline
 
 group:
+  # in the controller's run order (esphome/irrigation.yaml), which the live activity counts by
   irrigation_zones:
     name: "Irrigation Zones"
     entities:
-      - switch.irrigation_front_beds
       - switch.irrigation_front_lawn
-      - switch.irrigation_rear_beds
+      - switch.irrigation_front_beds
       - switch.irrigation_rear_lawn
+      - switch.irrigation_rear_beds
 
 template:
   - triggers:
@@ -208,7 +209,7 @@ automation:
                   entity_id: input_boolean.skip_next_automatic_irrigation_cycle
               - action: notify.mobile_app_ceres
                 data:
-                  title: "🌱 Garden"
+                  title: "🌱 Irrigation: Skipped"
                   message: >-
                     An automatic irrigation cycle will be skipped due to once-off deactivation.
                   data:
@@ -228,7 +229,7 @@ automation:
             sequence:
               - action: notify.mobile_app_ceres
                 data:
-                  title: "🌱 Garden"
+                  title: "🌱 Irrigation: Skipped"
                   message: >-
                     An automatic irrigation cycle has been skipped due to rain (threshold: {{ precipitation_threshold }} mm):
                       - Yesterday: {{ states('sensor.weather_forecast_precipitation_yesterday') | int(0) }} mm
@@ -259,13 +260,34 @@ automation:
         {{ (cycle_duration * multiplier) | int(0) }}
     triggers:
       - trigger: state
+        id: "state"
         entity_id: sensor.irrigation_state
         not_from: "unavailable"
         not_to: "unavailable"
+      # the controller opens a valve 5 sec after it turns on the main switch, so no zone is on
+      # yet when the state changes to manual_zone. this trigger notifies when the zone turns on.
+      - trigger: state
+        id: "zone"
+        entity_id:
+          - switch.irrigation_front_lawn
+          - switch.irrigation_front_beds
+          - switch.irrigation_rear_lawn
+          - switch.irrigation_rear_beds
+        to: "on"
+    conditions:
+      # a manual zone's start notifies when the zone turns on, not when the state changes.
+      # a zone turning on during a cycle doesn't notify, because the cycle's start already did.
+      - condition: template
+        value_template: >-
+          {% if trigger.id == 'zone' %}
+            {{ is_state('sensor.irrigation_state', 'manual_zone') }}
+          {% else %}
+            {{ trigger.to_state.state != 'manual_zone' }}
+          {% endif %}
     actions:
       - action: notify.mobile_app_ceres
         data:
-          title: "🌱 Garden"
+          title: "{{ '🌱 Irrigation: Completed' if trigger.to_state.state == 'not_running' else '🌱 Irrigation: Started' }}"
           message: >-
             {# "as scheduled" implies that the irrigation was started in accordance with a plan or timetable, #}
             {# which could include factors other than the exact timing, such as weather conditions,           #}
@@ -280,7 +302,7 @@ automation:
             {#   2. the grammar will be incorrect for any run that's interrupted, since we don't check the    #}
             {#      time that passed when a zone or the main switch turns off.                                #}
             {% set from = trigger.from_state.state %}
-            {% set to = trigger.to_state.state %}
+            {% set to = 'manual_zone' if trigger.id == 'zone' else trigger.to_state.state %}
             {# todo: what if interrupted? #}
             {% if to == 'not_running' %}
               {% if from == 'automatic_cycle' %}
@@ -304,9 +326,8 @@ automation:
               {% elif to ==  'manual_cycle' %}
                 A manual irrigation cycle has been started (duration: {{ cycle_duration }} min).
               {% elif to == 'manual_zone' %}
-                {% set zone = expand('group.irrigation_zones') | selectattr('state', '==', 'on') | first %}
-                {% set name = state_attr(zone.entity_id, 'friendly_name') | lower %}
-                {% set duration_entity = zone.entity_id | replace('switch', 'number') ~ '_run_duration' %}
+                {% set name = state_attr(trigger.entity_id, 'friendly_name') | lower %}
+                {% set duration_entity = trigger.entity_id | replace('switch', 'number') ~ '_run_duration' %}
                 {% set zone_duration = states(duration_entity) | int(0) %}
                 The {{ name }} irrigation zone has been started manually (duration: {{ zone_duration }} min).
               {% else %}
@@ -411,6 +432,10 @@ automation:
                   {{ zone_id in state_attr('group.irrigation_zones', 'entity_id')
                      and trigger.event.event_type in ['timer.started', 'timer.restarted'] }}
             sequence:
+              # irrigation_state changes 5 sec before the valve opens, so it's set by the time the zone timer starts
+              - variables:
+                  zones: "{{ state_attr('group.irrigation_zones', 'entity_id') | list }}"
+                  single_zone: "{{ is_state('sensor.irrigation_state', 'manual_zone') }}"
               - action: notify.mobile_app_ceres
                 data:
                   title: "Irrigation"
@@ -420,7 +445,11 @@ automation:
                     tag: live_irrigation
                     live_update: true
                     # top right on the lock screen, as the message is hidden by the chronometer
-                    critical_text: "{{ state_attr(zone_id, 'friendly_name') | replace('Irrigation ', '') }}"
+                    # a cycle runs the zones in the group's order
+                    critical_text: >-
+                      {% set name = state_attr(zone_id, 'friendly_name') | replace('Irrigation ', '') %}
+                      {% set position = zones.index(zone_id) + 1 %}
+                      {{ name if single_zone else name ~ ' (' ~ position ~ '/' ~ zones | count ~ ')' }}
                     chronometer: true
                     when: "{{ as_timestamp(state_attr(trigger.event.data.entity_id, 'finishes_at')) | int }}"
                     notification_icon: mdi:sprinkler-variant

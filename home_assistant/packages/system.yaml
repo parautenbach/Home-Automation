@@ -61,16 +61,9 @@ sensor:
       - 'time_date'
       - 'time_utc'
 
-  # used to check backups
-  - platform: folder
-    folder: /mnt/nas/Backups/home_assistant/
-    filter: 'hass-config_*.tar.gz'
-    scan_interval: 3600
-
-  - platform: folder
-    folder: /mnt/nas/Backups/home_assistant_db/
-    filter: 'homeassistant_*.dump.gz'
-    scan_interval: 3600
+  # the backup folder sensors (sensor.home_assistant and sensor.home_assistant_db) are
+  # folder integration entries in the ui now. their polling is off there, so the nas is
+  # read hourly by "Update Backup Folder Sensors" instead of every minute.
 
   - platform: linux_battery
     name: Home Assistant Server Battery
@@ -607,6 +600,21 @@ script:
           entity_id: sensor.home_assistant
 
 automation:
+  # the ui folder entries can't set a scan interval, so their polling is off and the
+  # nas is read once an hour, as the yaml's scan_interval: 3600 did.
+  - alias: "Update Backup Folder Sensors"
+    id: "2fa761dd-1b0d-4cbf-bdd9-ec622de78c59"
+    initial_state: true
+    triggers:
+      - trigger: time_pattern
+        minutes: 0
+    actions:
+      - action: homeassistant.update_entity
+        target:
+          entity_id:
+            - sensor.home_assistant
+            - sensor.home_assistant_db
+
   - alias: "Set Light Theme"
     id: "b2139218-ae45-4fc5-a049-1a9692bc387e"
     triggers:

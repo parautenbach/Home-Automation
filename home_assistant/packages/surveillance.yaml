@@ -54,12 +54,10 @@ input_datetime:
 #       - 'camera.security_camera_*.jpg'
 
 sensor:
-  # used to sync files from tmp to the gallery
+  # sensor.tmp, used to sync files from tmp to the gallery, is a folder integration
+  # entry in the ui now (/tmp/, filter camera.security_camera_*.jpg).
   # alt: https://www.home-assistant.io/integrations/folder_watcher/
   # then watch /config/www/camera.security_camera_last.jpg
-  - platform: folder
-    folder: /tmp/
-    filter: 'camera.security_camera_*.jpg'
 
   - platform: history_stats
     name: Foyer Motion Detections

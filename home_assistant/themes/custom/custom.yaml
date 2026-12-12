@@ -54,7 +54,7 @@ custom-light-mode:
   # is roughly 2 x bottom + 23 - hence 44px on #root against bottom:8px.
   # Verified on statistics-graph, mini-graph-card and grid+tile slides with a
   # scratch A/B matrix in ui-lovelace/test.yaml, since removed.
-  # NOTE: not shared with the Slate dark theme (not in this repo) - port manually.
+  # NOTE: shared with the Slate dark theme by scripts/management/apply_slate_mods.sh; rerun it after changes.
   uix-card-yaml: |
     ".": |
       .swiper-container-horizontal > .swiper-pagination-bullets {
@@ -84,7 +84,7 @@ custom-light-mode:
   # inspection (baby.yaml's Times fold). A card-scope ($$) attempt at this was
   # tried first and broke every card site-wide - reverted. This row-scope addition
   # is purely additive to the existing two branches, so it carries no such risk.
-  # NOTE: not shared with the Slate dark theme (not in this repo) - port manually.
+  # NOTE: shared with the Slate dark theme by scripts/management/apply_slate_mods.sh; rerun it after changes.
   uix-row-yaml: |
     ha-time-input $ ha-base-time-input $:
       ".": |

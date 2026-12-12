@@ -16,6 +16,7 @@ scripts/management/rollback_ha.sh            # roll back to :previous image
 scripts/management/restart_ha.sh             # restart the container
 scripts/management/tail_logs_ha.sh           # stream HA logs
 scripts/management/docker_shell.sh           # open a shell in the container
+scripts/management/apply_slate_mods.sh       # re-add the light theme's uix styling to Slate after a HACS update
 ```
 
 There is no build step, linter, or test runner for the YAML config. Changes take effect after reloading or restarting HA. Use the **Test** dashboard (`ui-test.yaml`) and the `test.yaml` package for manual validation.

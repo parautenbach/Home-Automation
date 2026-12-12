@@ -124,7 +124,7 @@ async def test_locking_with_a_low_mouse_sends_a_critical_alert(hass, mouse_alert
     await set_gaia(hass, Locked=True)
 
     assert len(mouse_alerts) == 1
-    assert mouse_alerts[0].data["title"] == "🪫 Gaia"
+    assert mouse_alerts[0].data["title"] == "🪫 Gaia: Mouse 15%"
     assert "15%" in mouse_alerts[0].data["message"]
     assert mouse_alerts[0].data["data"]["push"]["sound"]["critical"] == 1
 

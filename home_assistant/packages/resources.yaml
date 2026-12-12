@@ -2364,9 +2364,11 @@ automation:
             ((battery_energy_in_now - battery_energy_out_now) -
              (battery_energy_in_prev - battery_energy_out_prev)) | float(0),
             0) }}
-      # overheads
+      # overheads. a tiny delta renders as e.g. 1e-05, which ha keeps as a string, so cast
+      # each one again here
       overhead_energy_kwh: >
-        {{ max(delta_solar_energy + delta_grid_energy - delta_home_energy - delta_battery_energy, 0) | float(0) }}
+        {{ max(delta_solar_energy | float(0) + delta_grid_energy | float(0) -
+               delta_home_energy | float(0) - delta_battery_energy | float(0), 0) }}
     actions:
       - action: input_number.set_value
         target:

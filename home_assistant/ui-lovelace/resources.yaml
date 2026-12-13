@@ -139,6 +139,7 @@ cards:
               red: -100
       - type: custom:power-flow-card-plus
         use_new_flow_rate_model: true
+        sort_individual_devices: false
         clickable_entities: true
         entities:
           grid:
@@ -510,7 +511,6 @@ cards:
       - type: custom:energy-flow-card-plus
         base_decimals: 0
         kilo_decimals: 1
-        use_new_flow_rate_model: true
         clickable_entities: true
         display_zero_lines: true
         sort_individual_devices: false
@@ -558,7 +558,6 @@ cards:
               # color: "#964cb5"
               display_zero: true
         kilo_threshold: 0
-        max_expected_power: 12000
         dashboard_link: /energy
       - type: custom:swipe-card
         parameters:

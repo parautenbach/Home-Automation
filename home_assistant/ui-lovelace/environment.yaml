@@ -945,6 +945,10 @@ cards:
                   display: none;
                 }
             entity: weather.openweathermap
+            # current wind from the weather station, not owm
+            windspeed: sensor.wind_speed_filtered_km_h
+            wind_gust_speed: sensor.wind_gust_filtered_km_h
+            winddir: sensor.wind_direction_filtered
             # the fork's show_main also hides the attributes
             show_temperature: false
             show_current_condition: false
@@ -964,6 +968,10 @@ cards:
             title: ""
             uix: *weather_chart_hide_main_icon
             entity: weather.openweathermap
+            # current wind from the weather station, not owm
+            windspeed: sensor.wind_speed_filtered_km_h
+            wind_gust_speed: sensor.wind_gust_filtered_km_h
+            winddir: sensor.wind_direction_filtered
             animated_icons: true
             icons_size: 25
             # the fork's show_main also hides the attributes

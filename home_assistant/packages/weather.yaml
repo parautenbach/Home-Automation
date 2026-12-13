@@ -189,6 +189,15 @@ sensor:
       hours: 3
 
 template:
+  # the brief goes out 15 minutes after wake-up; the card says when to expect it
+  - sensor:
+      - name: "Weather Brief Due"
+        unique_id: "78210c60-db73-4f7a-a3f7-5597f3e3d68d"
+        device_class: timestamp
+        state: >-
+          {{ today_at(states('input_datetime.wake_up_time')) + timedelta(minutes=15) }}
+        availability: >-
+          {{ has_value('input_datetime.wake_up_time') }}
   - weather:
       - name: "Forecast Tomorrow"
         # empty when owm returns 24 hours or fewer; rendered first, so the [0] lookups are skipped
@@ -1484,7 +1493,7 @@ automation:
     initial_state: true
     triggers:
       - trigger: time
-        at: input_datetime.wake_up_time
+        at: sensor.weather_brief_due
     conditions:
       - condition: state
         entity_id: binary_sensor.pieter_present
@@ -1494,8 +1503,6 @@ automation:
       - variables:
           send_templated_brief: false
           send_claude_brief: true
-      - delay:
-          minutes: 15
       - action: weather.get_forecasts
         target:
           entity_id: weather.openweathermap
@@ -1913,3 +1920,17 @@ automation:
                   entity_id: input_text.weather_brief
                 data:
                   value: "{{ brief }}"
+
+  # the card shows only today's brief, and none is sent on a day pieter is away
+  - alias: "Clear Weather Brief at Midnight"
+    id: "1ad27f3b-edb7-42a8-bc47-8453abf91463"
+    initial_state: true
+    triggers:
+      - trigger: time
+        at: "00:00:00"
+    actions:
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.weather_brief
+        data:
+          value: ""

@@ -813,9 +813,12 @@ cards:
             uix: *card_mod_comfort_style
       # the morning's claude brief, as it was sent
       - type: markdown
-        title: Weather Brief
+        title: Today's Weather Brief
+        # cleared at midnight
         content: >-
-          {{ states('input_text.weather_brief') }}
+          {%- set brief = states('input_text.weather_brief') %}
+          {%- set due = states('sensor.weather_brief_due') | as_datetime | as_local %}
+          {{- brief or "Today's brief will be available at " ~ due.strftime('%H:%M') ~ "." }}
       - type: conditional
         conditions:
           - condition: numeric_state

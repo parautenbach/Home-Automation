@@ -860,8 +860,15 @@ cards:
             rows:
               - font_size: 1.3rem
                 segments:
-                  - type: weather
-                    attribute: temperature
+                  # feels-like from the weather station, not owm's reading
+                  - type: template
+                    template: >-
+                      {%- set apparent = states('sensor.outside_apparent_temperature') %}
+                      {%- if is_number(apparent) %}
+                        {{- apparent | float | round(0) }}°C
+                      {%- else %}
+                        {{- apparent }}
+                      {%- endif %}
                   - type: spacer
                   - type: weather
               - font_size: 5.5rem
@@ -911,6 +918,11 @@ cards:
                       {{- sunset.strftime('%H:%M') }}
               - font_size: 1rem
                 segments:
+                  - type: icon
+                    icon: mdi:lungs
+                  - type: entity
+                    entity_id: sensor.owm_pollution_overall_air_quality
+                  - type: spacer
                   - type: icon
                     icon: mdi:eye-outline
                   - type: weather

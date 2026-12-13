@@ -848,14 +848,87 @@ cards:
       # https://github.com/pkissling/clock-weather-card
       - type: custom:clock-weather-card
         entity: weather.openweathermap
-        hide_today_section: false
-        hide_clock: true
-        hide_date: true
-        hourly_forecast: false
         sun_entity: sun.sun
-        # todo
-        apparent_sensor: sensor.outside_apparent_temperature
-        aqi_sensor: sensor.owm_pollution_overall_air_quality
+        weather_icon_type: line
+        weather_animation: true
+        sections:
+          header:
+            animated_icons: false
+            rows:
+              - font_size: 1.3rem
+                segments:
+                  - type: weather
+                    attribute: temperature
+                  - type: spacer
+                  - type: weather
+              - font_size: 5.5rem
+                alignment: center
+                segments:
+                  - type: time
+              - font_size: 1.3rem
+                alignment: center
+                segments:
+                  - type: date
+              # the card has no row spacing, so an empty row stands in for it
+              - font_size: 0.5rem
+                segments:
+                  - type: text
+                    text: "\u00a0"
+              # current conditions from the weather station, except visibility
+              - font_size: 1rem
+                segments:
+                  - type: icon
+                    icon: mdi:gauge
+                  - type: template
+                    template: >-
+                      {%- set pressure = states('sensor.air_pressure_qnh') %}
+                      {%- if is_number(pressure) %}
+                        {{- pressure | float | round(0) }} hPa
+                      {%- else %}
+                        {{- pressure }}
+                      {%- endif %}
+                  - type: spacer
+                  - type: icon
+                    icon: mdi:water-percent
+                  - type: entity
+                    entity_id: sensor.weather_station_humidity
+                  - type: spacer
+                  - type: icon
+                    icon: mdi:weather-sunset-up
+                  - type: template
+                    template: >-
+                      {%- set sunrise = state_attr('sun.sun', 'next_rising') | as_datetime | as_local %}
+                      {{- sunrise.strftime('%H:%M') }}
+                  - type: spacer
+                  - type: icon
+                    icon: mdi:weather-sunset-down
+                  - type: template
+                    template: >-
+                      {%- set sunset = state_attr('sun.sun', 'next_setting') | as_datetime | as_local %}
+                      {{- sunset.strftime('%H:%M') }}
+              - font_size: 1rem
+                segments:
+                  - type: icon
+                    icon: mdi:eye-outline
+                  - type: weather
+                    attribute: visibility
+                  - type: spacer
+                  - type: icon
+                    icon: mdi:weather-windy
+                  - type: template
+                    template: >-
+                      {%- set direction = states('sensor.wind_compass_direction') %}
+                      {%- set speed = states('sensor.wind_speed_filtered_km_h', rounded=True) %}
+                      {%- set gust = states('sensor.wind_gust_filtered_km_h', rounded=True) %}
+                      {{- direction }} {{ speed }}–{{ gust }} km/h
+          forecast_strip:
+            count: 6
+            # time_pattern: H
+            hide_attribute: false
+            attribute: wind_speed
+            attribute_icon: mdi:weather-windy
+          forecast_list:
+            count: 5
       - type: custom:swipe-card
         parameters:
           autoHeight: true

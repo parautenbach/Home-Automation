@@ -95,6 +95,16 @@ badges:
 cards:
   - type: vertical-stack
     cards:
+      # the morning's claude brief, as it was sent
+      - type: vertical-stack
+        title: Today's Weather Brief
+        cards:
+          - type: markdown
+            # cleared at midnight
+            content: >-
+              {%- set brief = states('input_text.weather_brief') %}
+              {%- set due = states('sensor.weather_brief_due') | as_datetime | as_local %}
+              {{- brief or "Today's brief will be available at " ~ due.strftime('%H:%M') ~ "." }}
       - type: custom:swipe-card
         parameters:
           autoHeight: true
@@ -811,14 +821,6 @@ cards:
             name: Outside
             icon: mdi:sun-thermometer-outline
             uix: *card_mod_comfort_style
-      # the morning's claude brief, as it was sent
-      - type: markdown
-        title: Today's Weather Brief
-        # cleared at midnight
-        content: >-
-          {%- set brief = states('input_text.weather_brief') %}
-          {%- set due = states('sensor.weather_brief_due') | as_datetime | as_local %}
-          {{- brief or "Today's brief will be available at " ~ due.strftime('%H:%M') ~ "." }}
       - type: conditional
         conditions:
           - condition: numeric_state

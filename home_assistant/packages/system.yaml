@@ -116,7 +116,7 @@ template:
         device_class: problem
         # get the last file, extract the date and compare
         state: >-
-          {% set last_backup = (0 if states('sensor.last_backup') == "unknown" else states('sensor.last_backup')) | as_datetime %}
+          {% set last_backup = states('sensor.last_backup') | as_datetime(0 | as_datetime) %}
           {{ 'on' if ((utcnow() - last_backup).days > 4) else 'off' }}
         icon: >-
           {{ state_attr('sensor.last_backup', 'icon') or "mdi:file-alert-outline" }}
@@ -127,7 +127,7 @@ template:
         device_class: problem
         # get the last file, extract the date and compare
         state: >-
-          {% set last_db_backup = (0 if states('sensor.last_db_backup') == "unknown" else states('sensor.last_db_backup')) | as_datetime %}
+          {% set last_db_backup = states('sensor.last_db_backup') | as_datetime(0 | as_datetime) %}
           {{ 'on' if ((utcnow() - last_db_backup).days > 4) else 'off' }}
         icon: >-
           {{ state_attr('sensor.last_db_backup', 'icon') or "mdi:database-alert" }}
@@ -421,17 +421,14 @@ template:
   - sensor:
       - name: "Last Backup"
         unique_id: "a5adde93-fc14-4a94-a7b5-fe84fd2bef56"
-        # relies on an automation running on a sunday and a wednedsay
+        # relies on an automation running on sundays and wednesdays
         device_class: timestamp
-        # https://community.home-assistant.io/t/what-to-return-in-timestamp-template-sensor-when-state-is-unknown/377152/
+        # unknown when there's no backup, so it isn't mistaken for one from 1970
         state: >-
-          {% set file_list = state_attr('sensor.home_assistant', 'file_list') | sort %}
-          {% if file_list != [] %}
-            {% set last_backup_file = file_list | last %}
-            {{ strptime(last_backup_file[-22:-7] ~ '+0000', '%Y%m%d_%H%M%S%z', None).isoformat() }}
-          {% else %}
-            {{ 0 | as_datetime }}
-          {% endif %}
+          {% set file_list = state_attr('sensor.home_assistant', 'file_list') | default([], true) | sort %}
+          {% set last_backup_file = file_list | last | default('') %}
+          {% set last_backup = strptime(last_backup_file[-22:-7] ~ '+0000', '%Y%m%d_%H%M%S%z', none) %}
+          {{ last_backup.isoformat() if last_backup else none }}
         icon: >-
           {% set file_list = state_attr('sensor.home_assistant', 'file_list') | sort %}
           {% if file_list != [] %}
@@ -450,23 +447,21 @@ template:
   - sensor:
       - name: "Last DB Backup"
         unique_id: "ba099888-a2d9-4263-8cd7-55b2d1759b2e"
-        # relies on cronjob running on a sunday
+        # relies on a cronjob running on sundays and wednesdays
         device_class: timestamp
+        # unknown when there's no backup, so it isn't mistaken for one from 1970
         state: >-
-          {% set file_list = state_attr('sensor.home_assistant_db', 'file_list') | sort %}
-          {% if file_list != [] %}
-            {% set last_backup_file = file_list | last %}
-            {# /mnt/nas/Backups/home_assistant_db/homeassistant_20250801_185501.dump.gz #}
-            {{ strptime(last_backup_file[-23:-8] ~ '+0000', '%Y%m%d_%H%M%S%z', None).isoformat() }}
-          {% else %}
-            {{ 0 | as_datetime }}
-          {% endif %}
+          {% set file_list = state_attr('sensor.home_assistant_db', 'file_list') | default([], true) | sort %}
+          {# /mnt/nas/Backups/home_assistant_db/homeassistant_20250801_185501.dump.gz #}
+          {% set last_backup_file = file_list | last | default('') %}
+          {% set last_backup = strptime(last_backup_file[-23:-8] ~ '+0000', '%Y%m%d_%H%M%S%z', none) %}
+          {{ last_backup.isoformat() if last_backup else none }}
         icon: >-
           {% set file_list = state_attr('sensor.home_assistant_db', 'file_list') | sort %}
           {% if file_list != [] %}
             {% set last_backup_file = file_list | last %}
             {% set last_backup_dt = strptime(last_backup_file[-23:-8] ~ '+0000', '%Y%m%d_%H%M%S%z', 0 | as_datetime) %}
-            {% if (utcnow() - last_backup_dt).days > 7 %}
+            {% if (utcnow() - last_backup_dt).days > 4 %}
               mdi:database-alert
             {% else %}
               mdi:database

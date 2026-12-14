@@ -502,7 +502,8 @@ shell_command:
   # https://www.debian.org/releases/stretch/amd64/ch08s01.html.en
   # https://www.computernetworkingnotes.com/linux-tutorials/shutdown-reboot-suspend-and-hibernate-a-linux-system.html
   shutdown_server: "sudo /usr/sbin/shutdown -h now"
-  make_backup: "/root/scripts/backup.sh"
+  # the backup takes longer than the 60 sec ha waits for a shell command, so it runs in the background
+  make_backup: "nohup /root/scripts/backup.sh > /dev/null 2>&1 &"
 
 script:
   noop:
@@ -589,10 +590,8 @@ script:
     description: "Backup Home Assistant"
     mode: single
     sequence:
+      # backup.sh refreshes the folder sensors through a webhook once it's finished
       - action: shell_command.make_backup
-      - action: homeassistant.update_entity
-        target:
-          entity_id: sensor.home_assistant
 
 automation:
   # the ui folder entries can't set a scan interval, so their polling is off and the
@@ -603,6 +602,12 @@ automation:
     triggers:
       - trigger: time_pattern
         minutes: 0
+      # the backup scripts call this when a backup finishes, so it shows up straight away
+      - trigger: webhook
+        webhook_id: server_backup_finished
+        allowed_methods:
+          - POST
+        local_only: true
     actions:
       - action: homeassistant.update_entity
         target:
@@ -865,6 +870,26 @@ automation:
         data:
           title: "💾 System: Backup Made"
           message: "A new Home Assistant backup was made."
+          data:
+            group: "system-backup"
+            url: homeassistant://navigate/lovelace-system/devices
+
+  - alias: "Notify If Backup Failed"
+    id: "3d90fa7a-937e-4bee-bbd3-2011387dc2ab"
+    initial_state: true
+    triggers:
+      # backup.sh calls this when it stops on an error
+      - trigger: webhook
+        webhook_id: server_backup_failed
+        allowed_methods:
+          - POST
+        local_only: true
+    mode: queued
+    actions:
+      - action: notify.mobile_app_ceres
+        data:
+          title: "⛔️ System: Backup Failed"
+          message: "The Home Assistant backup failed: {{ trigger.data.reason | default('no reason given') }}"
           data:
             group: "system-backup"
             url: homeassistant://navigate/lovelace-system/devices

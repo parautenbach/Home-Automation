@@ -57,7 +57,7 @@ sensor:
   # sensor.tmp, used to sync files from tmp to the gallery, is a folder integration
   # entry in the ui now (/tmp/, filter camera.security_camera_*.jpg).
   # alt: https://www.home-assistant.io/integrations/folder_watcher/
-  # then watch /config/www/camera.security_camera_last.jpg
+  # then watch /config/media/last/camera.security_camera_last.jpg
 
   - platform: history_stats
     name: Foyer Motion Detections
@@ -236,7 +236,7 @@ camera:
     # max_image_width: 1024
   - platform: ffmpeg
     name: security_camera_last_clip
-    input: /config/www/camera.security_camera_last.mp4
+    input: /config/media/last/camera.security_camera_last.mp4
   # what the nursery bed check sees: the right quarter of the frame is wall and the check pays
   # per pixel, so crop that off, then downscale (keep in sync with scripts/sleep_eval/check.py)
   - platform: proxy
@@ -251,17 +251,17 @@ camera:
     max_image_width: 576
 
 shell_command:
-  copy_last_security_camera_snapshot_image: "cp `ls -t /tmp/camera.security_camera_*.jpg | head -1` /config/www/camera.security_camera_last.jpg"
+  copy_last_security_camera_snapshot_image: "cp `ls -t /tmp/camera.security_camera_*.jpg | head -1` /config/media/last/camera.security_camera_last.jpg"
   copy_last_snapshot_image: "/root/scripts/copy_last_snapshot_image.sh {{ subdirectory }} {{ camera_entity }}"
-  copy_last_video_clip: "cp `ls -t /tmp/camera.security_camera_*.mp4 | head -n1` /config/www/camera.security_camera_last.mp4"
+  copy_last_video_clip: "cp `ls -t /tmp/camera.security_camera_*.mp4 | head -n1` /config/media/last/camera.security_camera_last.mp4"
   # keep a rolling buffer of n snapshots by always copying only the latest ones and removing the oldest
   # rsync will only copy what's new up to n and the second command will remove what's extra (can't do it with rsync's --delete unless the source is a directory)
   # this is to avoid the distination from growing indefinitely
-  sync_snapshots: "cp -a $(ls /tmp/camera.security_camera_*.jpg | sort | tail -n5) /config/www/gallery/security_camera/"
-  trim_snapshots: "find /config/www/gallery/security_camera/ -maxdepth 1 -type f | sort -r | tail -n +51 | xargs -I {} rm -- \"{}\""
-  trim_doorbell_snapshots: "find /config/www/gallery/doorbell/*.jpg -type f -mtime +1 -delete"
+  sync_snapshots: "cp -a $(ls /tmp/camera.security_camera_*.jpg | sort | tail -n5) /config/media/gallery/security_camera/"
+  trim_snapshots: "find /config/media/gallery/security_camera/ -maxdepth 1 -type f | sort -r | tail -n +51 | xargs -I {} rm -- \"{}\""
+  trim_doorbell_snapshots: "find /config/media/gallery/doorbell/*.jpg -type f -mtime +1 -delete"
   record_security_camera_clip: "/root/scripts/record_security_camera_clip_with_overlay_and_audio.sh"
-  get_doorbell_snapshot_mtime: "stat -c %Y /config/www/camera.doorbell_last.jpg || echo 0"
+  get_doorbell_snapshot_mtime: "stat -c %Y /config/media/last/camera.doorbell_last.jpg || echo 0"
 
 script:
   security_camera_record_clip:
@@ -339,13 +339,13 @@ script:
         description: "A camera entity"
         example: "camera.my_camera"
       subdirectory:
-        description: "The subdirectory under www/gallery/ to write the snapshot to."
+        description: "The subdirectory under media/gallery/ to write the snapshot to."
         example: "my_subdirectory"
     mode: queued
     sequence:
       - variables:
           timestamp: "{{ now().strftime('%Y%m%d-%H%M%S') }}"
-          filename: "/config/www/gallery/{{ subdirectory }}/{{ camera_entity }}_{{ timestamp }}.jpg"
+          filename: "/config/media/gallery/{{ subdirectory }}/{{ camera_entity }}_{{ timestamp }}.jpg"
       - action: camera.snapshot
         target:
           entity_id: "{{ camera_entity }}"
@@ -390,9 +390,9 @@ automation:
           data:
             group: "security-camera-snapshots"
             url: homeassistant://navigate/lovelace-main/security
+            image: /media/last/camera.security_camera_last.jpg
             attachment:
               # url: https://geoexpressinternational.com/wp-content/plugins/webp-express/test/test-pattern-tv.jpg
-              url: !secret security_camera_last_snapshot_url
               # content-type: jpg
               hide-thumbnail: false
               lazy: false

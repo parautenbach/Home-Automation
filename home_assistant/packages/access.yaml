@@ -325,8 +325,8 @@ automation:
                   name: "Doorbell.caf"
                   critical: 1
                   volume: 0.3
+                image: /media/last/camera.doorbell_last.jpg
                 attachment:
-                  url: !secret doorbell_camera_last_snapshot_url
                   hide-thumbnail: false
                   lazy: false
                 actions:

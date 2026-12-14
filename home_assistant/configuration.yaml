@@ -22,13 +22,16 @@ homeassistant:
     - /sys/class/power_supply/
     - /config/downloads/
     - /config/exports/
-    - /config/www/
-    - /config/www/gallery/
-    - /config/www/gallery/baby_monitor/
-    - /config/www/gallery/doorbell/
-    - /config/www/gallery/security_camera/
+    - /config/media/gallery/
+    - /config/media/gallery/baby_monitor/
+    - /config/media/gallery/doorbell/
+    - /config/media/gallery/security_camera/
+    - /config/media/last/
+  # outside www, so only reachable through the media source, which needs a login; the latest
+  # snapshots have their own folder so the gallery doesn't show them twice
   media_dirs:
-    gallery: /config/www/gallery
+    gallery: /config/media/gallery
+    last: /config/media/last
   # https://www.home-assistant.io/docs/configuration/packages/
   # https://community.home-assistant.io/t/request-to-support-nested-packages-packages-inside-packages/157917/10
   packages: !include_dir_named packages

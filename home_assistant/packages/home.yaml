@@ -1947,8 +1947,8 @@ automation:
               critical: 1
               volume: 0.1
             # https://companion.home-assistant.io/docs/notifications/notification-attachments#configuration
+            image: /media/last/camera.baby_monitor_profile000_last.jpg
             attachment:
-              url: !secret baby_monitor_last_snapshot_url
               hide-thumbnail: false
               lazy: false
 

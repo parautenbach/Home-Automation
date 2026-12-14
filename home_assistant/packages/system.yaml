@@ -850,12 +850,21 @@ automation:
     triggers:
       - trigger: state
         entity_id: sensor.last_backup
+        not_from:
+          - "unknown"
+          - "unavailable"
+        not_to:
+          - "unknown"
+          - "unavailable"
     mode: single
+    # the folder is read hourly, so the change comes up to an hour after the backup's own time;
+    # a later backup than the one before is what makes it new
     conditions:
-      condition: template
-      value_template: >-
-        {% set last_backup = states('sensor.last_backup') | as_datetime %}
-        {{ ((utcnow() - last_backup).seconds) < 60 }}
+      - condition: template
+        value_template: >-
+          {% set previous_backup = trigger.from_state.state | as_datetime %}
+          {% set new_backup = trigger.to_state.state | as_datetime %}
+          {{ new_backup > previous_backup }}
     actions:
       - action: notify.mobile_app_ceres
         data:

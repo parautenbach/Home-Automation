@@ -2,7 +2,8 @@
 
 # Paths
 BACKUP_FOLDER=/mnt/nas/Backups/home_assistant/
-BACKUP_FILE="${BACKUP_FOLDER}hass-config_$(date -u +"%Y%m%d_%H%M%S").tar.gz"
+# a hidden name while it's written, so the folder sensor neither lists it nor takes it for the latest
+BACKUP_TEMP_FILE="${BACKUP_FOLDER}.hass-config_in_progress.tar.gz"
 BACKUP_LOCATION=/config  # Adjusted for the Docker mount
 # runs inside the container, so ha is on localhost
 BACKUP_WEBHOOK=http://localhost:8123/api/webhook/server_backup_finished
@@ -19,7 +20,7 @@ log() {
         echo "[$LEVEL] $MESSAGE"
         if [ -n "$EXITCODE" ]; then
             # every error stops the backup, so each one is reported to ha straight away
-            curl -s -X POST --data-urlencode "reason=$MESSAGE" "$BACKUP_FAILED_WEBHOOK" > /dev/null
+            curl -s -X POST --data-urlencode "backup=config" --data-urlencode "reason=$MESSAGE" "$BACKUP_FAILED_WEBHOOK" > /dev/null
             exit "$EXITCODE"
         fi
     fi
@@ -38,14 +39,19 @@ fi
 # Backup process
 cd "$BACKUP_LOCATION" || log e "Failed to enter backup location." 1
 log i "Creating backup..."
-# tar's last line of output is the reason it failed
-if ! TAR_OUTPUT=$(tar --exclude="home-assistant.db" \
+# tar's last line of output is the reason it failed;
+# niced to the lowest cpu priority, as the container has no ionice for the disk
+if ! TAR_OUTPUT=$(nice -n 19 tar --exclude="home-assistant.db" \
     --exclude="home-assistant_v2.db" \
-    --exclude="home-assistant.log" \
-    -czf "$BACKUP_FILE" . 2>&1); then
-    rm -f "$BACKUP_FILE"
+    --exclude="*.log" \
+    --exclude="*.log.*" \
+    -czf "$BACKUP_TEMP_FILE" . 2>&1); then
+    rm -f "$BACKUP_TEMP_FILE"
     log e "$(echo "$TAR_OUTPUT" | tail -n 1)" 1
 fi
+# stamped once it's written, so the name gives the time the backup finished
+BACKUP_FILE="${BACKUP_FOLDER}hass-config_$(date -u +"%Y%m%d_%H%M%S").tar.gz"
+mv "$BACKUP_TEMP_FILE" "$BACKUP_FILE" || log e "Failed to name the finished backup." 1
 log i "Backup complete: $BACKUP_FILE"
 
 # tells ha the backup is done, so it reads the folder now instead of at the next hour;

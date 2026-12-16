@@ -600,6 +600,8 @@ automation:
     id: "2fa761dd-1b0d-4cbf-bdd9-ec622de78c59"
     initial_state: true
     triggers:
+      # the webhook below covers each finished backup, so this is only a fallback. it catches
+      # a backup whose webhook didn't reach ha and files added to or removed from the nas by hand.
       - trigger: time_pattern
         minutes: 0
       # the backup scripts call this when a backup finishes, so it shows up straight away
@@ -849,15 +851,17 @@ automation:
     id: "f5382369-7a98-4cc0-bd63-ecf1c6e6f288"
     triggers:
       - trigger: state
-        entity_id: sensor.last_backup
+        entity_id:
+          - sensor.last_backup
+          - sensor.last_db_backup
         not_from:
           - "unknown"
           - "unavailable"
         not_to:
           - "unknown"
           - "unavailable"
-    mode: single
-    # the folder is read hourly, so the change comes up to an hour after the backup's own time;
+    mode: queued
+    # if a backup's webhook didn't reach ha, the change comes at the next hourly read instead;
     # a later backup than the one before is what makes it new
     conditions:
       - condition: template
@@ -866,10 +870,14 @@ automation:
           {% set new_backup = trigger.to_state.state | as_datetime %}
           {{ new_backup > previous_backup }}
     actions:
+      - variables:
+          is_db: "{{ trigger.entity_id == 'sensor.last_db_backup' }}"
       - action: notify.mobile_app_ceres
         data:
-          title: "💾 System: Backup Made"
-          message: "A new Home Assistant backup was made."
+          title: "💾 System: New {{ 'DB ' if is_db else '' }}Backup"
+          message: >-
+            {% set backup_time = trigger.to_state.state | as_datetime | as_local %}
+            A new Home Assistant {{ 'DB ' if is_db else '' }}backup was made at {{ backup_time.strftime('%H:%M') }}.
           data:
             group: "system-backup"
             url: homeassistant://navigate/lovelace-system/devices
@@ -878,7 +886,7 @@ automation:
     id: "3d90fa7a-937e-4bee-bbd3-2011387dc2ab"
     initial_state: true
     triggers:
-      # backup.sh calls this when it stops on an error
+      # backup.sh and backup_db.sh call this when they stop on an error
       - trigger: webhook
         webhook_id: server_backup_failed
         allowed_methods:
@@ -886,10 +894,14 @@ automation:
         local_only: true
     mode: queued
     actions:
+      - variables:
+          is_db: "{{ trigger.data.backup | default('') == 'db' }}"
       - action: notify.mobile_app_ceres
         data:
-          title: "⛔️ System: Backup Failed"
-          message: "The Home Assistant backup failed: {{ trigger.data.reason | default('no reason given') }}"
+          title: "⛔️ System: {{ 'DB ' if is_db else '' }}Backup Failed"
+          message: >-
+            {% set reason = trigger.data.reason | default('no reason given') %}
+            The Home Assistant {{ 'DB ' if is_db else '' }}backup failed: {{ reason }}
           data:
             group: "system-backup"
             url: homeassistant://navigate/lovelace-system/devices

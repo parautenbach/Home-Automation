@@ -40,6 +40,19 @@ homeassistant:
     climate.main_bedroom_ac:
       non_essential: True
 
+rest:
+  # relies on the imac running macmon
+  - resource: http://gaia.home:9090/json
+    scan_interval: 10
+    # this fails fast when gaia sleeps and stays well below the scan interval, so polls never overlap
+    timeout: 3
+    sensor:
+      - name: "Gaia Raw System Power"
+        unique_id: "623b7022-29a2-4d93-bfa0-d2049f897a5f"
+        value_template: "{{ value_json.sys_power | round(2) }}"
+        unit_of_measurement: "W"
+        device_class: power
+
 template:
   - binary_sensor:
       # note: this refers to the national grid (aka eskom)
@@ -790,6 +803,14 @@ template:
           {# pv_power >= home_power  => there is solar #}
           {# home_power <= 8000      => power consumptions is below what the inverter can provide #}
           {{ grid_power > 200 and not charging_allowed and battery_soc > threshold and pv_power >= home_power and home_power <= 8000 }}
+  - sensor:
+      - name: "Gaia System Power"
+        unique_id: "357669df-e333-4db4-9c80-61c1e1b97abe"
+        unit_of_measurement: "W"
+        device_class: power
+        state_class: measurement
+        # a sleeping gaia doesn't answer, so it counts as zero instead of leaving a gap
+        state: "{{ states('sensor.gaia_raw_system_power') | float(0) }}"
 
 sensor:
   # digital power meter in db - measures only grid
@@ -928,6 +949,14 @@ sensor:
     sampling_size: 2000
     max_age:
       minutes: 15
+  - platform: integration
+    source: sensor.gaia_system_power
+    name: "Gaia System Energy"
+    unique_id: "17687a38-9109-4471-8a6e-84f3c0dabba0"
+    method: left
+    unit_prefix: k
+    unit_time: h
+    round: 3
 
 mqtt:
   binary_sensor:

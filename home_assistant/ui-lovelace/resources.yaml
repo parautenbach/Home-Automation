@@ -645,7 +645,6 @@ cards:
                   - garage
                   - living_room
                   - music_room
-                  - living_room
                   - main_bedroom
                   - non_essential
                   - other
@@ -684,6 +683,7 @@ cards:
                 name: Living Room
                 children:
                   - sensor.office_light_energy
+                  - sensor.gaia_system_energy
                   - sensor.living_room_ac_energy
               - entity_id: music_room
                 type: remaining_child_state
@@ -733,6 +733,10 @@ cards:
               - entity_id: sensor.office_light_energy
                 type: entity
                 name: Office Light
+                children: []
+              - entity_id: sensor.gaia_system_energy
+                type: entity
+                name: Gaia
                 children: []
               - entity_id: sensor.music_room_energy
                 type: entity

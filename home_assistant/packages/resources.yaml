@@ -44,8 +44,8 @@ rest:
   # relies on the imac running macmon
   - resource: http://gaia.home:9090/json
     scan_interval: 10
-    # this fails fast when gaia sleeps and stays well below the scan interval, so polls never overlap
-    timeout: 3
+    # this gives a busy gaia time to answer and stays below the scan interval, so polls never overlap
+    timeout: 5
     sensor:
       - name: "Gaia Raw System Power"
         unique_id: "623b7022-29a2-4d93-bfa0-d2049f897a5f"

@@ -2039,26 +2039,6 @@ automation:
         target:
           entity_id: automation.notify_when_motion_detected_in_the_nursery
 
-  - alias: "Update Sleep Mode Based On Bed Occupancy"
-    id: "106574a8-11b2-4679-aff1-f5b25b8e0b74"
-    # the pressure pad isn't detecting presence reliably, atm
-    initial_state: false
-    triggers:
-      - trigger: state
-        entity_id: binary_sensor.bed_occupancy_bed_occupied
-        to: "on"
-        for:
-          seconds: 30
-      - trigger: state
-        entity_id: binary_sensor.bed_occupancy_bed_occupied
-        to: "off"
-        for:
-          seconds: 30
-    actions:
-      - action: "input_boolean.turn_{{ trigger.to_state.state }}"
-        target:
-          entity_id: input_boolean.baby_sleep_mode
-
   - alias: "Handle Sleep Mode From Alert Action"
     id: "7a1711ca-b9c7-4e2b-b5ba-1dce04aca077"
     initial_state: true

@@ -8,6 +8,7 @@ homeassistant:
         unit_of_measurement: "m³"
         on_error:
           value: last
+          log: warning
       dam_level_percentage: &dam_level_percentage
         icon: "mdi:waves"
         value_template: >-
@@ -15,6 +16,7 @@ homeassistant:
         unit_of_measurement: "%"
         on_error:
           value: last
+          log: warning
 
 shell_command:
   download_latest_dam_levels: "/root/scripts/download_latest_dam_levels.sh"
@@ -209,6 +211,7 @@ multiscrape:
           {{ value | regex_findall_index("on\s(\d{4}-\d{2}-\d{2})", 0)}}
         on_error:
           value: last
+          log: warning
         attributes:
           # for debugging
           - name: "raw"

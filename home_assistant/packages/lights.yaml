@@ -157,6 +157,20 @@ template:
           action: script.living_room_fairy_lights_on
         turn_off:
           action: script.living_room_fairy_lights_off
+  # the history graph only shows a light's on or off, so these show its brightness, 0 when off
+  - sensor:
+      - name: "Hallway Brightness"
+        unique_id: "aff413f9-7931-4648-8492-f468f256da3a"
+        icon: mdi:brightness-percent
+        unit_of_measurement: "%"
+        state: "{{ ((state_attr('light.hallway', 'brightness') or 0) / 255 * 100) | round(0) }}"
+        availability: "{{ has_value('light.hallway') }}"
+      - name: "Bedroom Bedlamp Brightness"
+        unique_id: "8eb0eb03-112d-4cee-9add-fe1454e20ab0"
+        icon: mdi:brightness-percent
+        unit_of_measurement: "%"
+        state: "{{ ((state_attr('light.bedroom_bedlamp', 'brightness') or 0) / 255 * 100) | round(0) }}"
+        availability: "{{ has_value('light.bedroom_bedlamp') }}"
 
 # https://developers.home-assistant.io/docs/core/entity/light#color-modes
 # https://docs.google.com/document/d/1dKHC0RpkIaUknPdXAXND3EDOuK1YGLlVsgABEkvwz4Q/edit

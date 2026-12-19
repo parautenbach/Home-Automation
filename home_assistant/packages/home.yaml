@@ -2540,6 +2540,10 @@ automation:
       # outside simmer trigger? perhaps not, since we really care what it feels like inside.
       - trigger: state
         entity_id: sensor.inside_thermal_perception
+        # thermal comfort 3.x goes unavailable with its source, so a sensor coming back must not count as a change.
+        not_from:
+          - unavailable
+          - unknown
         # same as matching condition below
         to:
           # cool - the wrapper splits the index's single 'cool' tier, so the colder states are listed

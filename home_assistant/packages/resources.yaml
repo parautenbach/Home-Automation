@@ -920,6 +920,8 @@ sensor:
     sampling_size: 100
     max_age:
       minutes: 5
+    # the source holds a flat 0 overnight, so keep a sample rather than go unknown.
+    keep_last_sample: true
   - platform: statistics
     name: 'Home Power 5min Average'
     unique_id: "222ab6f0-912b-4139-8a6b-41409682f3cd"

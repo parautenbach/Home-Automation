@@ -347,7 +347,6 @@ cards:
         exclude:
           - entity_id: automation.motion_indicator_off
           - entity_id: automation.motion_indicator_on
-          - entity_id: automation.update_baby_sleep_session_counter
           - entity_id: automation.update_polled_sensors
     # - type: logbook
     #   title: Major Automations

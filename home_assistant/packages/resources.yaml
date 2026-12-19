@@ -1731,8 +1731,7 @@ automation:
         value_template: >-
           {% set within_window = today_at('03:30') <= now() <= today_at('11:30') %}
           {% set mode_changed = not is_state('sensor.charge_mode', states('input_text.last_charge_mode')) %}
-          {% set loadshedding_active = trigger.id == "loadshedding_active" %}
-          {{ first_run or (within_window and mode_changed) or loadshedding_active }}
+          {{ first_run or (within_window and mode_changed) }}
     actions:
       # since 2025.4 it's possible to use variables for this, due to the scope changes
       # https://github.com/home-assistant/core/pull/141114

@@ -1455,7 +1455,7 @@ automation:
   # is turned up, else every 30 min (5 in wake_up and after). plus
   # "Notify When Motion Detected In The Nursery", when she isn't known to be in bed.
   # history for debugging:
-  # http://homeassistant.local:8123/history?entity_id=input_boolean.baby_sleep_mode%2Csensor.child_sleep_phase%2Csensor.nursery_bed%2Cbinary_sensor.baby_monitor_motion_alarm%2Ctimer.bedroom_bedlamp_timer%2Clight.bedroom_bedlamp&start_date=2026-11-02T10%3A00%3A00.000Z&end_date=2026-11-03T05%3A00%3A00.000Z
+  # http://homeassistant.local:8123/history?entity_id=input_boolean.baby_sleep_mode%2Csensor.child_sleep_phase%2Csensor.nursery_bed%2Cbinary_sensor.baby_monitor_motion_alarm%2Ctimer.bedroom_bedlamp_timer%2Clight.bedroom_bedlamp%2Csensor.child_last_moved&start_date=2026-12-16T22%3A00%3A00.000Z&end_date=2026-12-17T21%3A59%3A59.999Z
   - alias: "Check Whether Julia Is In Bed"
     id: "ee89f5eb-4fba-44f2-ac8a-c440f7a60a9c"
     initial_state: true

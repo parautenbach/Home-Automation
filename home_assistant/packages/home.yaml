@@ -1,9 +1,5 @@
 homeassistant:
   customize:
-    person.pieter_rautenbach:
-      entity_picture: '/local/pieter.jpg'
-    person.rouve_rautenbach:
-      entity_picture: '/local/rouve.jpg'
     sensor.google_travel_time:
       device_class: duration
     sensor.baby_sleeping:

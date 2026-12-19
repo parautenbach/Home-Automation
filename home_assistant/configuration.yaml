@@ -22,6 +22,8 @@ homeassistant:
     - /sys/class/power_supply/
     - /config/downloads/
     - /config/exports/
+    # for local file cameras, which serve these behind the login
+    - /config/private/
     - /config/media/gallery/
     - /config/media/gallery/baby_monitor/
     - /config/media/gallery/doorbell/

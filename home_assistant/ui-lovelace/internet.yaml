@@ -283,17 +283,23 @@ cards:
     title: Join Home Network
     cards:
       # alternative (since 2023.7): https://www.home-assistant.io/integrations/image/
-      - type: picture
-        # generated with https://qifi.org/
-        image: /local/join_home_internet.png
+      # generated with https://qifi.org/. a local file camera on /config/private/join_home_internet.png,
+      # so the wi-fi password isn't public under /local.
+      - type: picture-entity
+        entity: camera.join_home_network
+        camera_view: auto
+        show_name: false
+        show_state: false
         uix:
-          style: |
-            img {
-              transform: scale(0.8);
-              border: 10px;
-              border-style: solid;
-              border-color: white;
-            }
+          # the camera image sits in hui-image's shadow root, unlike the old picture card's
+          style:
+            hui-image $: |
+              img {
+                transform: scale(0.8);
+                border: 10px;
+                border-style: solid;
+                border-color: white;
+              }
   - type: statistics-graph
     title: Daily Usage
     entities:

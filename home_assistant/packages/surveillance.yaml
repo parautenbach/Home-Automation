@@ -522,6 +522,13 @@ automation:
       - trigger: state
         entity_id: sensor.tmp
         attribute: number_of_files
+    conditions:
+      # only a new snapshot needs syncing; a drop to zero or unavailable leaves nothing for cp to copy.
+      - condition: template
+        value_template: >
+          {% set new_count = trigger.to_state.attributes.number_of_files | int(0) %}
+          {% set old_count = trigger.from_state.attributes.number_of_files | int(0) %}
+          {{ new_count > old_count }}
     mode: queued
     actions:
       - action: shell_command.sync_snapshots

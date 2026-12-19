@@ -400,7 +400,7 @@ cards:
           type: section
           label: Overrides
         entities:
-          - entity: automation.notify_when_motion_detected_in_the_nursery
+          - entity: input_boolean.nursery_motion_alerts
             name: "Motion Alerts"
             icon: mdi:motion-sensor
           - entity: input_boolean.child_keep_night_light

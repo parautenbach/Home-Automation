@@ -42,7 +42,7 @@ her actual wake-up time.
 {#
 The nap part of the nursery alert window.
 
-Consumed by in_nursery_alert_window, and by "Notify When Motion Detected In The Nursery",
+Consumed by in_nursery_alert_window, and by "Take Snapshots And Alert On Motion In The Nursery",
 to tell when the nap began.
 
 :returns: True if now is between input_datetime.baby_nap_start_time and
@@ -73,7 +73,7 @@ Consumed by in_nursery_alert_window.
 {#
 The bedtime part of the nursery alert window.
 
-Consumed by in_nursery_alert_window, and by "Notify When Motion Detected In The Nursery",
+Consumed by in_nursery_alert_window, and by "Take Snapshots And Alert On Motion In The Nursery",
 to tell when the night began.
 
 :returns: True if now is between input_datetime.baby_bedtime_start_time and
@@ -91,7 +91,7 @@ The window during which nursery motion is worth alerting on: she's in bed and we
 the room. Deliberately independent of input_boolean.baby_sleep_mode, which means "actually
 asleep" and so is off during exactly the settling-in period we most want to hear about.
 
-Consumed by "Notify When Motion Detected In The Nursery", to decide when to alert, and by
+Consumed by "Take Snapshots And Alert On Motion In The Nursery", to decide when to alert, and by
 "Turn On Bedroom Bedlamp When Sleep Mode Disabled", to decide when ending the session must
 restore the lamp.
 

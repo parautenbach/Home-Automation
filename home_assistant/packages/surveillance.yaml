@@ -260,6 +260,7 @@ shell_command:
   sync_snapshots: "cp -a $(ls /tmp/camera.security_camera_*.jpg | sort | tail -n5) /config/media/gallery/security_camera/"
   trim_snapshots: "find /config/media/gallery/security_camera/ -maxdepth 1 -type f | sort -r | tail -n +51 | xargs -I {} rm -- \"{}\""
   trim_doorbell_snapshots: "find /config/media/gallery/doorbell/*.jpg -type f -mtime +1 -delete"
+  trim_baby_monitor_snapshots: "find /config/media/gallery/baby_monitor/ -maxdepth 1 -name '*.jpg' -type f -mtime +3 -delete"
   record_security_camera_clip: "/root/scripts/record_security_camera_clip_with_overlay_and_audio.sh"
   get_doorbell_snapshot_mtime: "stat -c %Y /config/media/last/camera.doorbell_last.jpg || echo 0"
 
@@ -568,7 +569,7 @@ automation:
             camera_entity: camera.doorbell
             subdirectory: "doorbell"
 
-  - alias: "Trim Doorbell Snapshots"
+  - alias: "Trim Doorbell And Nursery Snapshots"
     id: "e774768f-f464-4c34-8ed4-7e7c31d50804"
     triggers:
       - trigger: time_pattern
@@ -576,3 +577,4 @@ automation:
     mode: single
     actions:
       - action: shell_command.trim_doorbell_snapshots
+      - action: shell_command.trim_baby_monitor_snapshots

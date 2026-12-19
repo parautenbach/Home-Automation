@@ -88,6 +88,10 @@ input_boolean:
   child_keep_night_light:
     name: Keep Julia's Night Light On
     icon: mdi:lightbulb-night-outline
+  # no initial, so a mute survives a restart instead of switching the alerts back on
+  nursery_motion_alerts:
+    name: Nursery Motion Alerts
+    icon: mdi:motion-sensor
   everyday_routine:
     name: Everyday Routine
     icon: mdi:sun-clock-outline
@@ -1848,10 +1852,12 @@ automation:
             target:
               entity_id: light.bedroom_bedlamp
 
-  - alias: "Notify When Motion Detected In The Nursery"
+  # a snapshot of every movement through the nap and the night, for the gallery, and an alert
+  # with it only while she's in bed and we're out of the room. muting stops the alerts, not
+  # the snapshots
+  - alias: "Take Snapshots And Alert On Motion In The Nursery"
     id: "c85b1a55-74fe-4576-8ef4-346d1c94c31e"
-    # the state needs to survive a restart to prevent turning this on accidentally when it
-    # was disabled on purpose
+    initial_state: true
     triggers:
       - trigger: state
         entity_id: binary_sensor.baby_monitor_motion_alarm
@@ -1881,23 +1887,34 @@ automation:
         {% set checked = state_attr('sensor.nursery_bed', 'last_confident_check') | as_datetime(none) %}
         {{ is_state('sensor.nursery_bed', 'occupied') and
            checked is not none and checked >= session_start | as_datetime }}
+      # not gated on the lamp: she may keep a night light on, so it says nothing about whether
+      # we're in the room. nothing more to hear about once she's up after a nap or the night,
+      # but at bedtime waking after going down is worth hearing about
+      alert: >-
+        {% from 'baby.jinja' import in_nursery_alert_window %}
+        {{ is_state('input_boolean.nursery_motion_alerts', 'on') and
+           in_nursery_alert_window() | bool and
+           (at_bedtime or not up_again) and
+           is_state('sensor.ceres_battery_state', 'Not Charging') }}
     conditions:
-      # not gated on the lamp: she may keep a night light on, so it says nothing about
-      # whether we're in the room
+      # the nap and the night with their padding, plus the alert window, whose morning part
+      # follows our wake-up time and not hers
       - condition: template
         value_template: >-
           {% from 'baby.jinja' import in_nursery_alert_window %}
-          {{ in_nursery_alert_window() }}
-      # nothing more to hear about once she's up after a nap or the night. not at bedtime,
-      # where waking after going down is worth hearing about
-      - condition: template
-        value_template: "{{ at_bedtime or not up_again }}"
-      - condition: state
-        entity_id: sensor.ceres_battery_state
-        # can be to Charging or Full
-        state: 'Not Charging'
-    mode: single
+          {{ not is_state('sensor.child_sleep_phase', 'awake') or in_nursery_alert_window() | bool }}
+    # motion during a bed check or a snapshot still gets its own snapshot. it comes in 30-70 s
+    # pulses, so a few runs is plenty
+    mode: queued
+    max: 3
     actions:
+      # blocking: the alert attaches it
+      - action: script.take_snapshot
+        data:
+          camera_entity: camera.baby_monitor_profile000
+          subdirectory: "baby_monitor"
+      - condition: template
+        value_template: "{{ alert }}"
       # only when she's in bed. if that's not known, look now and alert only if she's there
       # (or the check failed)
       - if: "{{ not known_in_bed }}"
@@ -1915,11 +1932,6 @@ automation:
               - stop: "Don't notify when not yet in bed"
       # only during night => critical?
       # example to split: "Alert If Garages Opened Or Closed When Not Supposed To"
-      # blocking call
-      - action: script.take_snapshot
-        data:
-          camera_entity: camera.baby_monitor_profile000
-          subdirectory: "baby_monitor"
       - action: notify.mobile_app_ceres
         data:
           title: "🧸 Nursery: Motion"
@@ -1962,9 +1974,9 @@ automation:
         event_data:
           action: MUTE_NURSERY_MOTION
     actions:
-      - action: automation.turn_off
+      - action: input_boolean.turn_off
         target:
-          entity_id: automation.notify_when_motion_detected_in_the_nursery
+          entity_id: input_boolean.nursery_motion_alerts
       # same tag, so it replaces the motion alert. sent where the alert goes, so whoever else
       # gets it knows one of us muted it
       - action: notify.mobile_app_ceres
@@ -1992,9 +2004,9 @@ automation:
         event_data:
           action: UNMUTE_NURSERY_MOTION
     actions:
-      - action: automation.turn_on
+      - action: input_boolean.turn_on
         target:
-          entity_id: automation.notify_when_motion_detected_in_the_nursery
+          entity_id: input_boolean.nursery_motion_alerts
       - action: notify.mobile_app_ceres
         data:
           title: "🧸 Nursery: Alerts Unmuted"
@@ -2011,8 +2023,8 @@ automation:
                 title: "Mute"
                 icon: "sfsymbols:bell.slash"
 
-  # the alert above is switched off by hand when one of us settles her in the room, where our
-  # own movement sets it off
+  # the alerts are muted by hand when one of us settles her in the room, where our own movement
+  # sets them off
   - alias: "Re-enable Nursery Motion Alerts"
     id: "63985a30-cc4b-4499-8d21-23011e695fdc"
     initial_state: true
@@ -2032,12 +2044,12 @@ automation:
       # turn_on is a no-op when it's already on, so this is only to keep last_triggered and
       # the traces meaning a mute was cleared
       - condition: state
-        entity_id: automation.notify_when_motion_detected_in_the_nursery
+        entity_id: input_boolean.nursery_motion_alerts
         state: "off"
     actions:
-      - action: automation.turn_on
+      - action: input_boolean.turn_on
         target:
-          entity_id: automation.notify_when_motion_detected_in_the_nursery
+          entity_id: input_boolean.nursery_motion_alerts
 
   - alias: "Handle Sleep Mode From Alert Action"
     id: "7a1711ca-b9c7-4e2b-b5ba-1dce04aca077"

@@ -1758,63 +1758,20 @@ cards:
           - from: 4.5
             color: "#aa0000"
             label: Very High
-      # todo: maybe another time
-      # - type: custom:button-card
-      #   template: pollen
-      #   entity: sensor.overall_pollen_risk
-      #   # entity_picture: /local/pollen-overall.png
-      #   size: 15%
-      #   card_size: 1
-      #   show_name: false
-      #   label: >
-      #     [[[
-      #       var mapping = {
-      #           1: "Very Low",
-      #           2: "Low",
-      #           3: "Moderate",
-      #           4: "High",
-      #           5: "Very High"
-      #       }
-      #       return entity.attributes.friendly_name + ": " + mapping[entity.state];
-      #     ]]]
-      #   styles:
-      #     grid:
-      #       - grid-template-areas: '"i l"'
-      #       - grid-template-rows: min-content
-      #       - grid-template-columns: 1fr 1fr
-      #     icon:
-      #       # - text-align: right
-      #       # - align-self: right
-      #       - padding-right: 10px
-      #       - padding-left: 80%
-      #     # card:
-      #     #   - font-size: 16px
-      #     card:
-      #       - padding: 1%
-      #     #   - font-size: 12px
-      #     label:
-      #       - align-self: left  # middle
-      #       - justify-self: left  # center
-      #     img_cell:
-      #       - margin: none
       - type: horizontal-stack
         cards:
           - type: custom:button-card
             template: pollen
             entity: sensor.tree_pollen
-            # entity_picture: /local/pollen-tree.png
           - type: custom:button-card
             template: pollen
             entity: sensor.grass_pollen
-            # entity_picture: /local/pollen-grass.png
           - type: custom:button-card
             template: pollen
             entity: sensor.weed_pollen
-            # entity_picture: /local/pollen-weed.png
           - type: custom:button-card
             template: pollen
             entity: sensor.mould_spores
-            # entity_picture: /local/pollen-mould.png=
       - type: custom:swipe-card
         parameters:
           autoHeight: true

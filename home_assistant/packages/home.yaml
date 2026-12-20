@@ -609,7 +609,7 @@ automation:
           entity_id: input_boolean.skip_next_wake_up_time
       - if:
           - condition: state
-            entity_id: climate.main_bedroom_ac
+            entity_id: binary_sensor.main_bedroom_ac
             state: "on"
         then:
           - action: climate.turn_off
@@ -699,7 +699,7 @@ automation:
         after: "06:00:00"
         before: "09:00:00"
       - condition: state
-        entity_id: climate.main_bedroom_ac
+        entity_id: binary_sensor.main_bedroom_ac
         state: "on"
         for:
           minutes: 30
@@ -738,7 +738,7 @@ automation:
         entity_id: light.rouve_bedside
         state: "on"
       - condition: state
-        entity_id: climate.main_bedroom_ac
+        entity_id: binary_sensor.main_bedroom_ac
         state: "on"
       - condition: state
         entity_id: input_boolean.skip_next_wake_up_time

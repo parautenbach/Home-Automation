@@ -45,9 +45,6 @@ media_player:
         action: script.hk_3380_vol_down
       volume_mute:
         action: script.hk_3380_mute
-  - platform: shairport_sync
-    name: Main Bedroom
-    topic: shairport-sync/main-bedroom
   - platform: universal
     name: Main Bedroom Universal
     unique_id: "f2aa17ee-fbe6-409b-bb28-b049c30775d6"

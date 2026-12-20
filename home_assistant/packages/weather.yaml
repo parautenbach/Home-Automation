@@ -11,18 +11,6 @@ homeassistant:
     # sensor.uvb_irradiance:
     #   icon: mdi:weather-sunny-alert
 
-# https://community.home-assistant.io/t/outdoor-illuminance-template-sensor/228581
-# https://community.home-assistant.io/t/automations-to-turn-on-lights-based-on-actual-season/252830/19
-# https://www.engineeringtoolbox.com/light-level-rooms-d_708.html
-illuminance:
-    name: Weather-Based Sun Illuminance
-    unique_id: "ad67d49a-4db4-49c0-81b1-1e068df41b31"
-    entity_id: weather.openweathermap
-    mode: normal
-    fallback: 10
-    scan_interval:
-      minutes: 5
-
 # why not just use binary_sensor.weather_forecast_precipitation_soon's last_changed?
 # because that sensor is a sliding-window sum recalculated every hour, so it can
 # flap on/off several times while the same rain event is still "coming" - last_changed
@@ -338,14 +326,6 @@ template:
   - binary_sensor:
       - name: "Low Light"
         # alternatives:
-        # value_template: "{{ states('sensor.sun_illuminance') != 'unknown' and (states('sensor.sun_illuminance') | int < 15320) }}"
-        # value_template: >
-        #   {{ states('sensor.sun_illuminance') | int(0) < 7500 or
-        #      states('sensor.solar_angle') | int(0) < 5 or
-        #      'fog' in states('weather.openweathermap') or
-        #      'cloudy' in states('weather.openweathermap') or
-        #      'rain' in states('weather.openweathermap') or
-        #      'pouring' in states('weather.openweathermap') }}
         # don't use office illuminance, because we might turn on the desk lamp, which will then trigger a low light condition
         # value_template: "{{ states('sensor.office_illuminance') | int(0) <= 25 }}"
         state: >

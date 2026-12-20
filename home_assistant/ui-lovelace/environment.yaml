@@ -1249,9 +1249,6 @@ cards:
           #   name: Illuminance
           #   entities:
           #     # don't use this if you want to use thresholds: color overrides
-          #     # sensor.sun_illuminance can be very unreliable (operationally); need to use my own light meter
-          #     # - entity: sensor.sun_illuminance
-          #     #   color: var(--custom-color-yellow)
           #     - entity: sensor.weather_station_illuminance
           #       name: Outside
           #       color: var(--custom-color-yellow)

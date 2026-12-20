@@ -1,7 +1,5 @@
 homeassistant:
   customize:
-    script.noop:
-      icon: mdi:blank
     sensor.server_cpu_temp:
       friendly_name: CPU temperature
     sensor.cape_town:

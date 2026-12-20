@@ -331,11 +331,15 @@ template:
       - name: "Solar Production Peak Today"
         unique_id: "8eb2701b-522d-436d-af68-7f86e27c20ad"
         icon: mdi:clock-outline
-        state: "{{ (states('sensor.power_highest_peak_time_today') | as_datetime | as_local).strftime('%H:%m') }}"
+        # the forecast is unknown while the integration reloads.
+        availability: "{{ states('sensor.power_highest_peak_time_today') | as_datetime is not none }}"
+        state: "{{ (states('sensor.power_highest_peak_time_today') | as_datetime | as_local).strftime('%H:%M') }}"
       - name: "Solar Production Peak Tomorrow"
         unique_id: "f3797db7-8377-49f0-96ce-ddd40dd519bd"
         icon: mdi:clock-outline
-        state: "{{ (states('sensor.power_highest_peak_time_tomorrow') | as_datetime | as_local).strftime('%H:%m') }}"
+        # the forecast is unknown while the integration reloads.
+        availability: "{{ states('sensor.power_highest_peak_time_tomorrow') | as_datetime is not none }}"
+        state: "{{ (states('sensor.power_highest_peak_time_tomorrow') | as_datetime | as_local).strftime('%H:%M') }}"
       - name: "Solar Energy Utilisation Today"
         unique_id: "33e98696-bb21-4e07-9487-98956c39ef00"
         unit_of_measurement: "%"

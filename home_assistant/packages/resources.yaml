@@ -2032,7 +2032,7 @@ automation:
           message: >-
             {% set from = trigger.from_state.state | int(0) %}
             {% set to = trigger.to_state.state | int(0) %}
-            {% set user_id = states.context.user_id %}
+            {% set user_id = trigger.to_state.context.user_id %}
             {% set triggered_by = (states.person | selectattr('attributes.user_id','==', user_id)) | list %}
             {% set name = "the system" if not triggered_by else state_attr((triggered_by | first).entity_id, "friendly_name").split()[0] %}
             The backup power battery's charge shutdown threshold has been changed from {{ from }}% to {{ to }}% by {{ name }}.
@@ -2229,7 +2229,7 @@ automation:
           title: "⚙️ Energy: Charge Points {{ 'On' if trigger.to_state.state | bool(False) else 'Off' }}"
           message: >-
             {% set is_enabled = trigger.to_state.state | bool(False) %}
-            {% set user_id = states.context.user_id %}
+            {% set user_id = trigger.to_state.context.user_id %}
             {% set triggered_by = (states.person | selectattr('attributes.user_id','==', user_id)) | list %}
             {% set name = 'the system' if not triggered_by else state_attr((triggered_by | first).entity_id, 'friendly_name').split()[0] %}
             The automation for setting charge points has been {{ 'enabled' if is_enabled else 'disabled' }} by {{ name }}.

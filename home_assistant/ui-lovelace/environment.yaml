@@ -1040,25 +1040,101 @@ cards:
       #   show_details: false
       #   show_forecast: true
       #   forecast_type: daily
-      - type: history-graph
-        hours_to_show: 24
-        entities:
+      # a timeline, not a history graph, so the perception rows can show their labels.
+      - type: custom:apexcharts-card
+        config_templates: timeline
+        graph_span: 24h
+        apex_config:
+          chart:
+            # eight rows
+            height: 292
+        series:
           - entity: binary_sensor.daytime
             name: Daytime
+            state_map: &on_off_colors
+              "on":
+                color: var(--state-active-color)
+              "off":
+                color: var(--state-inactive-color)
+          # the colours of thermal_perception_map in dynamic_colors.jinja.
           - entity: sensor.inside_thermal_perception
             name: Inside
+            attribute: label
+            state_map: &thermal_perception_colors
+              Freezing:
+                color: "#7fc4ff"
+              Very Cold:
+                color: "#5aa9f0"
+              Cold:
+                color: "#0484d9"
+              Cool:
+                color: "#3498db"
+              Slightly Cool:
+                color: "#34dbd5"
+              Comfortable:
+                color: "#70a03c"
+              Slightly Warm:
+                color: "#ff9800"
+              Increasing Discomfort:
+                color: "#e74c3c"
+              Extremely Warm:
+                color: "#db200b"
+              Danger Of Heatstroke:
+                color: "#db200b"
           - entity: sensor.outside_thermal_perception
             name: Outside
+            attribute: label
+            state_map: *thermal_perception_colors
           - entity: binary_sensor.outside_temperature_trend
             name: O. Trend
+            state_map: *on_off_colors
           - entity: weather.openweathermap
             name: Today
+            state_map: &weather_colors
+              sunny:
+                color: var(--custom-color-yellow)
+              clear-night:
+                color: var(--custom-color-magenta)
+              partlycloudy:
+                color: var(--custom-color-turquoise)
+              cloudy:
+                color: var(--custom-color-gray)
+              fog:
+                color: var(--custom-color-gray)
+              windy:
+                color: var(--custom-color-green)
+              windy-variant:
+                color: var(--custom-color-green)
+              rainy:
+                color: var(--custom-color-blue)
+              pouring:
+                color: var(--custom-color-blue)
+              snowy:
+                color: var(--custom-color-blue)
+              snowy-rainy:
+                color: var(--custom-color-blue)
+              hail:
+                color: var(--custom-color-blue)
+              lightning:
+                color: var(--custom-color-red)
+              lightning-rainy:
+                color: var(--custom-color-red)
+              exceptional:
+                color: var(--custom-color-red)
           - entity: weather.forecast_tomorrow
             name: Tomorrow
+            state_map: *weather_colors
+          # red for wet, as in the built-in graph.
           - entity: binary_sensor.weather_forecast_precipitation_soon
             name: Rain Soon
+            state_map:
+              "on":
+                color: var(--custom-color-red)
+              "off":
+                color: var(--state-inactive-color)
           - entity: binary_sensor.fog_conditions
             name: Fog
+            state_map: *on_off_colors
       - type: markdown
         content: >
           **[PELIKAAN ST](https://www.wunderground.com/dashboard/pws/IONDER4)**

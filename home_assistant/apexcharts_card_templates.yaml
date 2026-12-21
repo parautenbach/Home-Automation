@@ -1,0 +1,48 @@
+# a timeline styled as home assistant's own history graph: its font, 12px, not bold, in the theme's
+# text colour, with ticks on the time axis and no lines between the rows. each card sets its height
+# for its rows: 28px a row, plus 68px for the card's padding and the time axis.
+timeline:
+  chart_type: timeline
+  header:
+    show: false
+  all_series_config:
+    show:
+      datalabels: true
+  apex_config:
+    chart:
+      fontFamily: Roboto, Noto, sans-serif
+    # thicker bars than the card's 70%, for the built-in graph's narrower gaps.
+    plotOptions:
+      bar:
+        barHeight: 75%
+    grid:
+      xaxis:
+        lines:
+          show: false
+      yaxis:
+        lines:
+          show: false
+    dataLabels:
+      style:
+        fontSize: 12px
+        fontWeight: normal
+    xaxis:
+      axisTicks:
+        show: true
+        color: var(--divider-color)
+      labels:
+        # times without seconds, and the date at midnight, as in the built-in graph.
+        datetimeFormatter:
+          day: d MMM
+          hour: HH:mm
+          minute: HH:mm
+        style:
+          colors: &primary_text_color "[[[ return getComputedStyle(document.documentElement).getPropertyValue('--primary-text-color').trim(); ]]]"
+          fontSize: 12px
+    yaxis:
+      labels:
+        # closer to the bars, as in the built-in graph.
+        offsetX: 10
+        style:
+          colors: *primary_text_color
+          fontSize: 12px

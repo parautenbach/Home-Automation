@@ -199,50 +199,12 @@ cards:
                 name: Timer
       # a timeline, not a history graph, so the phase and bed rows can show their labels.
       - type: custom:apexcharts-card
-        chart_type: timeline
+        config_templates: timeline
         graph_span: 6h
-        header:
-          show: false
-        all_series_config:
-          show:
-            datalabels: true
-        # styled as home assistant's own history graph: its font, 12px, not bold, in the theme's text colour,
-        # with ticks on the time axis.
         apex_config:
           chart:
-            fontFamily: Roboto, Noto, sans-serif
-            # 28px rows, as in the built-in graph, after the card's padding.
+            # five rows
             height: 208
-          # thicker bars than the card's 70%, for the built-in graph's narrower gaps.
-          plotOptions:
-            bar:
-              barHeight: 75%
-          # no lines between the rows.
-          grid:
-            xaxis:
-              lines:
-                show: false
-            yaxis:
-              lines:
-                show: false
-          dataLabels:
-            style:
-              fontSize: 12px
-              fontWeight: normal
-          xaxis:
-            axisTicks:
-              show: true
-              color: var(--divider-color)
-            labels:
-              format: HH:mm
-              style:
-                colors: &primary_text_color "[[[ return getComputedStyle(document.documentElement).getPropertyValue('--primary-text-color').trim(); ]]]"
-                fontSize: 12px
-          yaxis:
-            labels:
-              style:
-                colors: *primary_text_color
-                fontSize: 12px
         series:
           - entity: light.bedroom_bedlamp
             name: Bedlamp

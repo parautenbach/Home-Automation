@@ -64,6 +64,10 @@ logger:
     # homeassistant.components.python_script: debug
     # custom_components.shairport_sync: debug
     # custom_components.multiscrape: debug
+  filters:
+    # gaia doesn't answer while it sleeps, so these timeouts are expected.
+    homeassistant.components.rest.data:
+      - "Timeout while fetching data: http://gaia\\.home:9090/"
 
 lovelace:
   resource_mode: yaml

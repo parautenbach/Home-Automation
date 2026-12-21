@@ -3,6 +3,8 @@
 # for its rows: 28px a row, plus 68px for the card's padding and the time axis.
 timeline:
   chart_type: timeline
+  # black or white text on the bars, chosen the way the built-in graph does.
+  ha_label_contrast: true
   header:
     show: false
   all_series_config:

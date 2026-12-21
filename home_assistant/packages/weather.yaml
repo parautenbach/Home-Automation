@@ -192,17 +192,17 @@ template:
         availability: >-
           {% set forecast = state_attr('sensor.weather_tomorrow_hourly', 'forecast') | default([], true) %}
           {{ forecast | count > 0 }}
-        condition_template: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['condition'] }}"
-        temperature_template: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['temperature'] }}"
+        condition: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['condition'] }}"
+        temperature: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['temperature'] }}"
         temperature_unit: °C
-        humidity_template: "{{ 0.0 | float(0) }}"
-        pressure_template: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['pressure'] }}"
+        humidity: "{{ 0.0 | float(0) }}"
+        pressure: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['pressure'] }}"
         pressure_unit: hPa
-        wind_speed_template: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['wind_speed'] }}"
+        wind_speed: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['wind_speed'] }}"
         wind_speed_unit: km/h
-        wind_bearing_template: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['wind_bearing'] }}"
+        wind_bearing: "{{ state_attr('sensor.weather_tomorrow_hourly', 'forecast')[0]['wind_bearing'] }}"
         precipitation_unit: mm
-        attribution_template: "{{ state_attr('sensor.weather_tomorrow_hourly', 'attribution') }}"
+        attribution: "{{ state_attr('sensor.weather_tomorrow_hourly', 'attribution') }}"
   - binary_sensor:
       # https://www.home-assistant.io/integrations/weather/#condition-mapping
       # see day-time and night-time sensors regarding the value of -0.833

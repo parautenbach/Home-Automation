@@ -103,8 +103,13 @@ cards:
             # cleared at midnight
             content: >-
               {%- set brief = states('input_text.weather_brief') %}
-              {%- set due = states('sensor.weather_brief_due') | as_datetime | as_local %}
-              {{- brief or "Today's brief will be available at " ~ due.strftime('%H:%M') ~ "." }}
+              {#- the due time is unavailable while home assistant starts. #}
+              {%- set due = states('sensor.weather_brief_due') | as_datetime %}
+              {%- if brief %}
+              {{- brief }}
+              {%- elif due %}
+              {{- "Today's brief will be available at " ~ (due | as_local).strftime('%H:%M') ~ "." }}
+              {%- endif %}
       - type: custom:swipe-card
         parameters:
           autoHeight: true

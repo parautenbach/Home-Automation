@@ -417,7 +417,8 @@ template:
       - name: "Geyser Consumption Share"
         unique_id: "502d81a1-70d7-4b1a-92a8-cf07bc03ac6e"
         unit_of_measurement: "%"
-        state_class: measurement
+        # a total, so the statistics keep the share at the end of each day. nothing reads its sum.
+        state_class: total
         state: >-
           {% set geyser = states('sensor.daily_geyser_energy_consumption') | float(0) -%}
           {% set home = states('sensor.daily_home_energy_consumption') | float(0) -%}

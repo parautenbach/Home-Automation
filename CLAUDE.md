@@ -113,7 +113,7 @@ Views within the main dashboard are split into files under `ui-lovelace/` (e.g. 
 
 `button_card_templates.yaml` contains global card templates used heavily throughout the dashboards.
 
-HACS custom cards are loaded in `configuration.yaml` under `lovelace.resources`. All HACS files are served from `/hacsfiles/`.
+HACS custom cards are loaded in `configuration.yaml` under `lovelace.resources`. Marketplace (formerly HACS) files are served from `/local/community/`.
 
 ### Custom Jinja2 Templates
 

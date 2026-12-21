@@ -132,7 +132,7 @@ script:
           message: >-
             {% from 'utilities.jinja' import get_triggered_by_details %}
             {% set triggered_by = get_triggered_by_details(this.context) %}
-            {{ triggered_by ~ '\n\n context: ' ~ (context.id, context.parent_id, context.user_id) ~ '\n\n this.context: ' ~ (this.context.id, this.context.parent_id, this.context.user_id) ~ '\n\n states.context: ' ~ (states.context.id, states.context.parent_id, states.context.user_id) }}
+            {{ triggered_by ~ '\n\n context: ' ~ (context.id, context.parent_id, context.user_id) ~ '\n\n this.context: ' ~ (this.context.id, this.context.parent_id, this.context.user_id) }}
 
   test_actionable_notification_action_data:
     sequence:
@@ -343,7 +343,7 @@ automation:
           message: >-
             {% from 'utilities.jinja' import get_triggered_by_details %}
             {% set triggered_by = get_triggered_by_details(this.context) %}
-            {{ triggered_by ~ '\n\n context: ' ~ (context.id, context.parent_id, context.user_id) ~ '\n\n this.context: ' ~ (this.context.id, this.context.parent_id, this.context.user_id) ~ '\n\n states.context: ' ~ (states.context.id, states.context.parent_id, states.context.user_id) }}
+            {{ triggered_by ~ '\n\n context: ' ~ (context.id, context.parent_id, context.user_id) ~ '\n\n this.context: ' ~ (this.context.id, this.context.parent_id, this.context.user_id) }}
       - action: script.test_notification
       - action: automation.turn_off
         target:

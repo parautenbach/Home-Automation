@@ -1313,7 +1313,8 @@ cards:
                     min: 0
                     max: 24
                 chart_type: radialBar
-                section_mode: true
+                header:
+                  show: false
                 apex_config:
                   title:
                     text: Daylight
@@ -1334,12 +1335,14 @@ cards:
                           # https://apexcharts.com/docs/multiline-text-and-line-breaks-in-axes-labels/
                           # the trick to insert a "newline" is to return the strings as an array
                           formatter: |
-                            EVAL:function (percentage) {
-                              const value =  percentage * 24 / 100;
-                              const hour = Math.floor(value);
-                              const minute = Math.round((value - hour) * 60);
-                              return [`${hour}h${minute.toString().padStart(2, '0')}m`, `(${percentage.toFixed(0)}%)`];
-                            }
+                            [[[
+                              return function (percentage) {
+                                const value = percentage * 24 / 100;
+                                const hour = Math.floor(value);
+                                const minute = Math.round((value - hour) * 60);
+                                return [`${hour}h${minute.toString().padStart(2, '0')}m`, `(${percentage.toFixed(0)}%)`];
+                              };
+                            ]]]
               - type: custom:apexcharts-card
                 series:
                   - entity: sensor.fair_weather_time
@@ -1348,7 +1351,8 @@ cards:
                     min: 0
                     max: 100
                 chart_type: radialBar
-                section_mode: true
+                header:
+                  show: false
                 apex_config:
                   title:
                     text: Fair Weather
@@ -1368,15 +1372,16 @@ cards:
                           # https://community.home-assistant.io/t/apexcharts-card-a-highly-customizable-graph-card/272877/2608
                           # alternative chart: https://github.com/AmoebeLabs/flex-horseshoe-card
                           formatter: |
-                            EVAL:function (percentage) {
-                              // would've loved to make this snippet more readible, but getElementsByTagName returns some kind of live object
-                              // which means you need to resolve the whole thing; can't make no hass object first.
-                              const daylight = parseFloat(document.getElementsByTagName('home-assistant')[0].hass.states['sensor.home_sun_daylight'].state);
-                              const value = percentage / 100 * parseFloat(daylight);
-                              const hour = Math.floor(value);
-                              const minute = Math.round((value - hour) * 60);
-                              return [`${hour}h${minute.toString().padStart(2, '0')}m`, `(${percentage.toFixed(0)}%)`];
-                            }
+                            [[[
+                              // v3 gives [[[ ]]] the states, so the formatter can read the daylight hours.
+                              const daylight = parseFloat(states['sensor.home_sun_daylight'].state);
+                              return function (percentage) {
+                                const value = percentage / 100 * daylight;
+                                const hour = Math.floor(value);
+                                const minute = Math.round((value - hour) * 60);
+                                return [`${hour}h${minute.toString().padStart(2, '0')}m`, `(${percentage.toFixed(0)}%)`];
+                              };
+                            ]]]
           - type: statistics-graph
             title: Daylight
             entities:

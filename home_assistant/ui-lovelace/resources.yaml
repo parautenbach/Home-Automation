@@ -204,11 +204,21 @@ cards:
             all_series_config:
               stroke_width: 2
               extend_to: now
-            apex_config:
-              # title:
-              #   text: Utilisation
-              legend:
-                show: true
+            # the states, under the chart and centred, are the legend, sized like home assistant's own.
+            header: &line_chart_header
+              position: bottom
+              states_align: center
+              mode: compact
+              colorize_states: false
+            uix: &line_chart_uix
+              style: |
+                ha-card {
+                  --apexcharts-card-header-font-size: var(--ha-font-size-s);
+                  --apexcharts-card-header-state-font-size: 1em;
+                }
+            # apex_config:
+            #   title:
+            #     text: Utilisation
             series:
               # - entity: sensor.solar_energy_utilisation_today
               #   color: var(--custom-color-yellow)
@@ -222,17 +232,14 @@ cards:
               - apex_config:
                   title:
                     text: kWh
-          # apexcharts-card is archived; move this to its replacement with the others.
           - type: custom:apexcharts-card
             chart_type: line
             span:
               start: day
             all_series_config:
               stroke_width: 2
-              curve: stepline
-            apex_config:
-              legend:
-                show: true
+            header: *line_chart_header
+            uix: *line_chart_uix
             series:
               # open-meteo's quarter-hour forecast in wh, times four for the mean power
               - entity: sensor.energy_production_today
@@ -256,7 +263,8 @@ cards:
         cards:
           - type: custom:apexcharts-card
             chart_type: radialBar
-            section_mode: true
+            header:
+              show: false
             apex_config:
               title:
                 text: Utilisation
@@ -280,7 +288,8 @@ cards:
                 max: 100
           - type: custom:apexcharts-card
             chart_type: radialBar
-            section_mode: true
+            header:
+              show: false
             apex_config:
               title:
                 text: Production
@@ -294,7 +303,8 @@ cards:
                 max: 100
           - type: custom:apexcharts-card
             chart_type: radialBar
-            section_mode: true
+            header:
+              show: false
             apex_config:
               title:
                 text: Consumption

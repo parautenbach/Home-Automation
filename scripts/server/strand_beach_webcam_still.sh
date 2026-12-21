@@ -11,7 +11,7 @@ set -euo pipefail
 CHANNEL_STREAMS="https://www.youtube.com/@KeytoCapeTown/streams"
 TITLE_PATTERN="^Strand beach webcam"
 FILENAME="strand_beach_webcam_still"
-OUTPUT="/root/.homeassistant/www/${FILENAME}.jpg"
+OUTPUT="/root/.homeassistant/private/${FILENAME}.jpg"
 TMP="/tmp/${FILENAME}.tmp.jpg"
 
 # Absolute paths to binaries (host installation)

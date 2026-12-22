@@ -3035,8 +3035,19 @@ automation:
         target:
           entity_id: "{{ trigger.event.data.entity_id | replace('timer.', 'switch.') | replace('_timer', '') }}"
 
-  - alias: "Set Trash and Recycling Reminders"
+  - alias: "Set Trash Reminder"
     id: "0106ec38-40d7-49e5-be8f-e905c24519af"
+    initial_state: true
+    triggers:
+      - trigger: time
+        at: "05:00:00"
+    actions:
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.trash_reminder
+
+  - alias: "Set Recycling Reminder"
+    id: "86d3c2b7-d9ac-45c4-9ab5-e4cf30c90f91"
     # the recycling truck comes in the morning around the time the rubbish truck comes
     initial_state: false
     triggers:
@@ -3045,9 +3056,7 @@ automation:
     actions:
       - action: input_boolean.turn_on
         target:
-          entity_id:
-            - input_boolean.trash_reminder
-            - input_boolean.recycling_reminder
+          entity_id: input_boolean.recycling_reminder
 
   - alias: "Reminder To Take Out The Trash"
     id: "6f40cf58-7a12-456d-8a42-01ca56b95872"
@@ -3192,7 +3201,7 @@ automation:
                     critical: 1
                     volume: 0.3
 
-  - alias: "Reset Routine Reminders"
+  - alias: "Reset Bin Reminders"
     id: "84b06a96-a13b-46c1-b15c-41542bbcd05c"
     triggers:
       - trigger: event

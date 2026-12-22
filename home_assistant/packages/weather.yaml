@@ -1333,7 +1333,7 @@ automation:
                       group: "weather"
                       url: homeassistant://navigate/lovelace-main/environment
 
-  - alias: "Notify When Significant Rain Is Expected"
+  - alias: "Notify When Rain Is Expected"
     id: "aff421a7-d99a-45c2-baa5-710b11d010b9"
     initial_state: true
     triggers:
@@ -1412,7 +1412,7 @@ automation:
         data:
           datetime: "{{ now() }}"
 
-  - alias: "UV Notification"
+  - alias: "UV Notifications"
     id: "101c7f2d-6839-4a8c-be1a-0de46ed70477"
     initial_state: true
     triggers:

@@ -40,6 +40,11 @@ badges:
     show_name: false
     show_state: true
   - type: entity
+    entity: sensor.mismatched_automation_ids
+    show_icon: true
+    show_name: false
+    show_state: true
+  - type: entity
     entity: sensor.unavailable_entities
     show_icon: true
     show_name: false

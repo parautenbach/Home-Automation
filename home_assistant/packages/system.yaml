@@ -1074,11 +1074,7 @@ automation:
           title: "⚠️ System: Automation IDs"
           # watchman only scans the config, so anything outside it has to be checked by hand
           message: >-
-            These entity IDs no longer match their aliases:
-            {%- for a in state_attr('sensor.mismatched_automation_ids', 'automations') %}
-              - {{ a }}
-            {%- endfor %}
-            Rename them in Settings → Entities. Watchman flags broken references in the config and dashboards; check Scriptable widgets, Shortcuts and HomeKit yourself.
+            Some automation entity IDs no longer match their aliases: {{ states('sensor.mismatched_automation_ids') }}. Check the Mismatched Automation IDs sensor. Watchman will flag broken references. Manually check Scriptable widgets, Shortcuts and HomeKit.
           data:
             group: "system-general"
             url: homeassistant://navigate/lovelace-system/devices

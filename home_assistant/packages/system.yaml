@@ -199,6 +199,34 @@ template:
         attributes:
           automations: "{{ states.automation | selectattr('state', 'eq', 'unavailable') | map(attribute='attributes.friendly_name') | sort | list }}"
 
+  # an entity id is set once, when an automation is first registered, so renaming its alias
+  # leaves the old id behind. ids can only drift on a reload or restart, and only clear on a
+  # rename in the ui, so those are the triggers.
+  - triggers:
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: automation_reloaded
+      - trigger: event
+        event_type: entity_registry_updated
+    variables:
+      mismatched: >
+        {% set ns = namespace(drift=[]) %}
+        {% for a in states.automation %}
+          {% set expected = 'automation.' ~ (a.name | slugify) %}
+          {% if a.entity_id != expected %}
+            {% set ns.drift = ns.drift + [a.entity_id ~ ' → ' ~ expected] %}
+          {% endif %}
+        {% endfor %}
+        {{ ns.drift }}
+    sensor:
+      - name: Mismatched Automation IDs
+        icon: mdi:identifier
+        state: "{{ mismatched | count }}"
+        unit_of_measurement: entities
+        attributes:
+          automations: "{{ mismatched }}"
+
   - triggers:
     - trigger: time_pattern
       minutes: "/1"
@@ -1029,6 +1057,28 @@ automation:
             {%- for a in automations %}
               - {{ a }}
             {%- endfor %}
+          data:
+            group: "system-general"
+            url: homeassistant://navigate/lovelace-system/devices
+
+  - alias: "Notify If Automation IDs Are Mismatched"
+    id: "994058a4-073c-45b0-be22-8acf9172f829"
+    initial_state: true
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.mismatched_automation_ids
+        above: 0
+    actions:
+      - action: notify.mobile_app_ceres
+        data:
+          title: "⚠️ System: Automation IDs"
+          # watchman only scans the config, so anything outside it has to be checked by hand
+          message: >-
+            These entity IDs no longer match their aliases:
+            {%- for a in state_attr('sensor.mismatched_automation_ids', 'automations') %}
+              - {{ a }}
+            {%- endfor %}
+            Rename them in Settings → Entities. Watchman flags broken references in the config and dashboards; check Scriptable widgets, Shortcuts and HomeKit yourself.
           data:
             group: "system-general"
             url: homeassistant://navigate/lovelace-system/devices

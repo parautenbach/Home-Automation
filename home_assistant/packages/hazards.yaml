@@ -40,9 +40,24 @@ automation:
     id: "657e1700-f69f-416e-9b62-269d702e8a38"
     initial_state: true
     triggers:
+      # the morning check repeats the alert on days the risk stays high.
+      - trigger: time
+        at: "07:00:00"
       - trigger: numeric_state
         entity_id: sensor.winelands_fdi
         above: 45
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.winelands_fdi
+        above: 45
+      # a rise overnight waits for the morning check.
+      - condition: time
+        after: "07:00:00"
+      # notify at most once a day.
+      - condition: template
+        value_template: >-
+          {% set last = this.attributes.last_triggered %}
+          {{ last is none or as_local(last).date() != now().date() }}
     mode: single
     actions:
       - action: notify.mobile_app_ceres

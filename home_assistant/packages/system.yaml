@@ -782,7 +782,7 @@ automation:
       entity_id: sensor.load_15m
       above: 1
       for:
-        minutes: 15
+        minutes: 5
     actions:
       - action: notify.mobile_app_ceres
         data:
@@ -800,6 +800,8 @@ automation:
       trigger: numeric_state
       entity_id: sensor.memory_use_percent
       above: 90
+      for:
+        minutes: 1
     actions:
       - action: notify.mobile_app_ceres
         data:

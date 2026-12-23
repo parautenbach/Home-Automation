@@ -498,7 +498,7 @@ script:
         example: "light.my_light"
       profile:
         description: "A light profile"
-        example: "normal/night/security"
+        example: "normal_tp_link_rgb"
     mode: parallel
     sequence:
       - choose:
@@ -545,8 +545,6 @@ script:
 
   # https://community.home-assistant.io/t/yaml-light-fader-for-light-entities-that-dont-support-transition/215508
   # https://community.home-assistant.io/t/how-can-i-make-automations-with-transition-while-the-device-doesnt-support-it/357035/8
-  # https://community.home-assistant.io/t/ashley-s-light-fader-2-0-fade-lights-and-or-color-temperature-with-your-choice-of-easing-curves-including-ease-in-ease-out-and-ease-in-out/584077
-  # the above supports easing curves!
   fade_light:
     fields:
       light:
@@ -560,8 +558,8 @@ script:
               domain: light
       initial_profile:
         name: Initial Light Profile
-        description: "The initial light profile when turning on the light as defined in light_profiles.csv"
-        example: "normal/night/security"
+        description: "The light profile to turn the light on with"
+        example: "normal_tp_link_rgb"
         selector:
           text:
       target_brightness_pct:

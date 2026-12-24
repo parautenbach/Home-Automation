@@ -1453,7 +1453,7 @@ automation:
     actions:
       - action: notify.family
         data:
-          title: "☀️ Health: UV {{ state_attr('sensor.uv_condition', 'label') | title }}"
+          title: "{{ '⚠️' if trigger.id == 'shade' else '☀️' }} Health: UV {{ state_attr('sensor.uv_condition', 'label') | title }}"
           message: >-
             UV radiation is {{ state_attr('sensor.uv_condition', 'label') | lower }}.
             {{ 'Stay in the shade and keep applying sunscreen, or stay indoors.'

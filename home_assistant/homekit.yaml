@@ -63,7 +63,7 @@
       - script.entertainment_apple_tv_on
       - script.entertainment_satellite_on
       - script.entertainment_off
-      - script.open_pedestrian_gap
+      - cover.pedestrian_gate
       # this just creates a bunch of switches, which sucks as the ux
       # - media_player.main_bedroom_universal
       - climate.living_room_ac
@@ -111,6 +111,8 @@
       type: sprinkler
     cover.main_gate:
       name: Main Gate
+    cover.pedestrian_gate:
+      name: Pedestrian Gate
     cover.garage_doors_lhs:
       name: Rouvé's Garage Door
     cover.garage_doors_rhs:
@@ -121,8 +123,6 @@
       name: Satellite Sys On
     script.entertainment_off:
       name: Entertainment Sys Off
-    script.open_pedestrian_gap:
-      name: Open Pedestrian Gap
     input_boolean.baby_sleep_mode:
       name: Sleep Mode
     alarm_control_panel.home:

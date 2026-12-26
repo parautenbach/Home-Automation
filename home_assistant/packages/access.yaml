@@ -105,6 +105,32 @@ template:
         # has_value, not just a check for unavailable: at start-up the esphome sensor may not
         # exist yet, and an unknown source state would otherwise render this cover as closed
         availability: "{{ has_value('binary_sensor.main_gate_gate_status') }}"
+  # the same gate as the main gate cover, opened only as far as the pedestrian gap, so homekit
+  # gets a gate tile for it. it shares the gate's one contact sensor, so it shows open whenever
+  # the gate is open, however far.
+  - cover:
+      - name: "Pedestrian Gate"
+        device_class: gate
+        open_cover:
+          # non-blocking, so homekit gets its reply without waiting out the script's presses.
+          # the script itself checks that the gate is closed.
+          - action: script.turn_on
+            target:
+              entity_id: script.open_pedestrian_gap
+        close_cover:
+          # the remote strictly toggles, so one press closes a gate stopped part-way too
+          - condition: state
+            entity_id: binary_sensor.main_gate_gate_status
+            state: "on"
+          - action: switch.turn_on
+            data:
+              entity_id: switch.main_gate_remote
+        # true (on) means open
+        state: "{{ is_state('binary_sensor.main_gate_gate_status', 'on') }}"
+        icon: >-
+          {%- from 'security.jinja' import get_cover_icon -%}
+          {{ get_cover_icon('binary_sensor.main_gate_gate_status', 'binary_sensor.main_gate_alert', 'mdi:gate') }}
+        availability: "{{ has_value('binary_sensor.main_gate_gate_status') }}"
   - cover:
       - name: "Garage Doors LHS"
         device_class: garage

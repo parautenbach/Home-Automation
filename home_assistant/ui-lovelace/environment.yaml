@@ -929,6 +929,8 @@ cards:
                     icon: mdi:lungs
                   - type: entity
                     entity_id: sensor.owm_pollution_overall_air_quality
+                    # an air quality index has no unit, and the card warns about that
+                    show_unit: false
                   - type: spacer
                   - type: icon
                     icon: mdi:eye-outline

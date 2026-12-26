@@ -1522,84 +1522,170 @@ cards:
       - type: vertical-stack
         title: Dam Levels
         cards:
-          - type: horizontal-stack
+          # shares of the system first, each dam's own level second
+          - type: custom:swipe-card
+            parameters:
+              autoHeight: true
+              pagination:
+                type: 'bullets'
             cards:
-              - type: gauge
-                name: Total
+              # each dam's water as a share of the whole system's capacity, so the filled parts add
+              # up to the total level. a track's length is the dam's share of capacity, scaled so the
+              # largest dam fills the width.
+              - type: custom:button-card
                 entity: sensor.cape_town_major_dams_total_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-              - type: gauge
-                name: Last Year
-                entity: sensor.cape_town_major_dams_total_level_last_year
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-          - type: horizontal-stack
-            cards:
-              - type: gauge
-                name: Steenbras Upper
-                entity: sensor.steenbras_upper_dam_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-              - type: gauge
-                name: Bergrivier
-                entity: sensor.bergrivier_dam_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-              - type: gauge
-                name: Theewaterskloof
-                entity: sensor.theewaterskloof_dam_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-          - type: horizontal-stack
-            cards:
-              - type: gauge
-                name: Steenbras Lower
-                entity: sensor.steenbras_lower_dam_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-              - type: gauge
-                name: Voëlvlei
-                entity: sensor.voelvlei_dam_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
-              - type: gauge
-                name: Wemmershoek
-                entity: sensor.wemmershoek_dam_level_this_week
-                min: 0
-                max: 100
-                severity:
-                  green: 80
-                  yellow: 50
-                  red: 0
+                show_name: false
+                show_icon: false
+                show_state: false
+                tap_action:
+                  action: none
+                triggers_update:
+                  - sensor.bergrivier_dam_level_this_week
+                  - sensor.bergrivier_dam_full_storage_capacity
+                  - sensor.steenbras_upper_dam_level_this_week
+                  - sensor.steenbras_upper_dam_full_storage_capacity
+                  - sensor.steenbras_lower_dam_level_this_week
+                  - sensor.steenbras_lower_dam_full_storage_capacity
+                  - sensor.theewaterskloof_dam_level_this_week
+                  - sensor.theewaterskloof_dam_full_storage_capacity
+                  - sensor.voelvlei_dam_level_this_week
+                  - sensor.voelvlei_dam_full_storage_capacity
+                  - sensor.wemmershoek_dam_level_this_week
+                  - sensor.wemmershoek_dam_full_storage_capacity
+                styles:
+                  card:
+                    - padding: 16px
+                  grid:
+                    - grid-template-areas: '"bars"'
+                    - grid-template-columns: 1fr
+                  custom_fields:
+                    bars:
+                      - width: 100%
+                custom_fields:
+                  bars: |
+                    [[[
+                      const names = {
+                        bergrivier: 'Bergrivier',
+                        steenbras_upper: 'Steenbras Upper',
+                        steenbras_lower: 'Steenbras Lower',
+                        theewaterskloof: 'Theewaterskloof',
+                        voelvlei: 'Voëlvlei',
+                        wemmershoek: 'Wemmershoek',
+                      };
+                      const value = (id) => parseFloat(states[id]?.state);
+                      const dams = Object.keys(names).map((dam) => ({
+                        name: names[dam],
+                        level: value(`sensor.${dam}_dam_level_this_week`),
+                        capacity: value(`sensor.${dam}_dam_full_storage_capacity`),
+                      }));
+                      // a missing capacity would quietly reweight the rest, as with the total sensor
+                      if (dams.some((d) => isNaN(d.level) || isNaN(d.capacity) || d.capacity <= 0)) {
+                        return '<div style="color: var(--secondary-text-color)">Dam data unavailable.</div>';
+                      }
+                      const total = dams.reduce((sum, d) => sum + d.capacity, 0);
+                      const largest = Math.max(...dams.map((d) => d.capacity));
+                      dams.sort((a, b) => b.capacity - a.capacity);
+                      let stored = 0;
+                      const rows = dams.map((d) => {
+                        const capacityShare = d.capacity / total * 100;
+                        const storedShare = d.level / 100 * d.capacity / total * 100;
+                        stored += storedShare;
+                        const track = d.capacity / largest * 100;
+                        const fill = Math.min(d.level, 100);
+                        return `
+                          <div style="display: flex; justify-content: space-between; font-size: var(--ha-font-size-m); margin-top: 8px">
+                            <span>${d.name}</span>
+                            <span style="color: var(--secondary-text-color)">${d.level.toFixed(0)}% of ${capacityShare.toFixed(1)}% (${storedShare.toFixed(1)}%)</span>
+                          </div>
+                          <div style="width: ${track}%; height: 8px; border-radius: var(--ha-border-radius-sm, 4px); margin-top: 4px; background: var(--custom-color-gray); overflow: hidden">
+                            <div style="width: ${fill}%; height: 100%; background: var(--custom-color-blue)"></div>
+                          </div>`;
+                      });
+                      return `<div style="text-align: left">${rows.join('')}
+                        <div style="display: flex; justify-content: space-between; font-size: var(--ha-font-size-m); margin-top: 12px; font-weight: var(--ha-font-weight-bold)">
+                          <span>Total</span><span>${stored.toFixed(1)}%</span>
+                        </div></div>`;
+                    ]]]
+              - type: vertical-stack
+                cards:
+                  - type: horizontal-stack
+                    cards:
+                      - type: gauge
+                        name: Total
+                        entity: sensor.cape_town_major_dams_total_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                      - type: gauge
+                        name: Last Year
+                        entity: sensor.cape_town_major_dams_total_level_last_year
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                  - type: horizontal-stack
+                    cards:
+                      - type: gauge
+                        name: Steenbras Upper
+                        entity: sensor.steenbras_upper_dam_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                      - type: gauge
+                        name: Bergrivier
+                        entity: sensor.bergrivier_dam_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                      - type: gauge
+                        name: Theewaterskloof
+                        entity: sensor.theewaterskloof_dam_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                  - type: horizontal-stack
+                    cards:
+                      - type: gauge
+                        name: Steenbras Lower
+                        entity: sensor.steenbras_lower_dam_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                      - type: gauge
+                        name: Voëlvlei
+                        entity: sensor.voelvlei_dam_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
+                      - type: gauge
+                        name: Wemmershoek
+                        entity: sensor.wemmershoek_dam_level_this_week
+                        min: 0
+                        max: 100
+                        severity:
+                          green: 80
+                          yellow: 50
+                          red: 0
           - type: entities
             show_header_toggle: false
             entities:

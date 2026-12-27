@@ -1134,14 +1134,14 @@ cards:
           # red for wet, as in the built-in graph.
           - entity: binary_sensor.weather_forecast_precipitation_soon
             name: Rain Soon
-            state_map:
+            state_map: &wet_dry_colors
               "on":
                 color: var(--custom-color-red)
               "off":
                 color: var(--state-inactive-color)
           - entity: binary_sensor.fog_conditions
             name: Fog
-            state_map: *on_off_colors
+            state_map: *wet_dry_colors
       - type: markdown
         content: >
           **[PELIKAAN ST](https://www.wunderground.com/dashboard/pws/IONDER4)**

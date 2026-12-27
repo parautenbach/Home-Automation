@@ -1136,6 +1136,7 @@ template:
   - binary_sensor:
       - name: "Fog Conditions"
         unique_id: "e5a3b0c6-9f4d-4c8a-be5d-3a0b4c7f9e2a"
+        device_class: moisture
         icon: >-
           {{ 'mdi:weather-fog' if this.state == 'on' else 'mdi:eye-outline' }}
         variables:

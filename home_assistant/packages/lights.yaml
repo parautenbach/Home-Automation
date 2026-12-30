@@ -1140,13 +1140,26 @@ automation:
         entity_id: input_boolean.baby_sleep_mode
         state: "off"
     actions:
+      # a night light's timer that's still running would switch these off again
+      - action: timer.cancel
+        target:
+          entity_id:
+            - timer.kitchen_counter_timer
+            - timer.scullery_counter_timer
+            - timer.hallway_timer
       - action: scene.turn_on
         target:
           entity_id: scene.normal_lights
-      - action: light.turn_on
-        entity_id: light.hallway
+      # quick, because we're already up
+      - action: script.turn_on
+        target:
+          entity_id: script.fade_light
         data:
-          profile: normal_tp_link_rgb
+          variables:
+            light: light.hallway
+            initial_profile: low_tp_link_rgb
+            target_brightness_pct: 60
+            transition_duration: 5
 
   - alias: "Lights Off When Loadshedding"
     id: "e4867511-07e3-4873-bd78-ecaec953adb4"
@@ -1316,6 +1329,22 @@ automation:
             entity_id: input_boolean.skip_next_wake_up_time
             state: "off"
         then:
+          # a night light's timer that's still running would switch these off during the fade
+          - action: timer.cancel
+            target:
+              entity_id:
+                - timer.foyer_timer
+                - timer.kitchen_counter_timer
+                - timer.scullery_counter_timer
+          # while she's asleep we leave the hallway alone, so its timer must still switch it off
+          - if:
+              - condition: state
+                entity_id: input_boolean.baby_sleep_mode
+                state: "off"
+            then:
+              - action: timer.cancel
+                target:
+                  entity_id: timer.hallway_timer
           - action: scene.turn_on
             target:
               entity_id: scene.normal_lights
@@ -1323,191 +1352,128 @@ automation:
           - delay:
               seconds: 10
           # add a condition for only if we are home – but if it's a workday, why wouldn't we?
-          # only run the fade-in if all lights are off for a soft awakening
+          # every light always fades in: one that's off starts at 1%, and one that's already on
+          # fades from where it is. they don't wait for each other to be off, because the hallway
+          # may already be on for julia while we're still asleep
           - if:
-              - condition: and
+              - condition: or
                 conditions:
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id:
-                          - light.pieter_bedside
-                        state: "off"
-                      - condition: numeric_state
-                        entity_id: light.pieter_bedside
-                        attribute: brightness
-                        below: 13  # 13/255 ~= 5%
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id:
-                          - light.rouve_bedside
-                        state: "off"
-                      - condition: numeric_state
-                        entity_id: light.rouve_bedside
-                        attribute: brightness
-                        below: 13  # 13/255 ~= 5%
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id:
-                          - light.hallway
-                        state: "off"
-                      - condition: numeric_state
-                        entity_id: light.hallway
-                        attribute: brightness
-                        below: 13  # 13/255 ~= 5%
-            then:
-              - if:
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id:
-                          - light.pieter_bedside
-                        state: "off"
-                      - condition: numeric_state
-                        entity_id: light.pieter_bedside
-                        attribute: brightness
-                        below: 13  # 13/255 ~= 5%
-                then:
-                  - action: light.turn_on
-                    target:
-                      entity_id: light.pieter_bedside
-                    data:
-                      profile: low_shelly_duo
-              - if:
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id:
-                          - light.rouve_bedside
-                        state: "off"
-                      - condition: numeric_state
-                        entity_id: light.rouve_bedside
-                        attribute: brightness
-                        below: 13  # 13/255 ~= 5%
-                then:
-                  - action: light.turn_on
-                    target:
-                      entity_id: light.rouve_bedside
-                    data:
-                      profile: low_shelly_duo
-              # the hallway reaches the nursery, so it stays off entirely while she's asleep:
-              # "Hallway Light On At Julia's Wake-up Time" is what turns it on
-              - if:
                   - condition: state
-                    entity_id: input_boolean.baby_sleep_mode
+                    entity_id:
+                      - light.pieter_bedside
                     state: "off"
-                  - condition: or
-                    conditions:
-                      - condition: state
-                        entity_id:
-                          - light.hallway
-                        state: "off"
-                      - condition: numeric_state
-                        entity_id: light.hallway
-                        attribute: brightness
-                        below: 13  # 13/255 ~= 5%
-                then:
-                  - action: light.turn_on
-                    target:
-                      entity_id:
-                        - light.hallway
-                    data:
-                      profile: low_tp_link_rgb
-              # - if:
-              #     - condition: state
-              #       entity_id: input_boolean.baby_sleep_mode
-              #       state: "off"
-              #     - condition: or
-              #       conditions:
-              #         - condition: state
-              #           entity_id:
-              #             - light.foyer
-              #           state: "off"
-              #         - condition: numeric_state
-              #           entity_id: light.foyer
-              #           attribute: brightness
-              #           below: 13  # 13/255 ~= 5%
-              #   then:
+                  - condition: numeric_state
+                    entity_id: light.pieter_bedside
+                    attribute: brightness
+                    below: 13  # 13/255 ~= 5%
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: light.pieter_bedside
+                data:
+                  profile: low_shelly_duo
+          - if:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity_id:
+                      - light.rouve_bedside
+                    state: "off"
+                  - condition: numeric_state
+                    entity_id: light.rouve_bedside
+                    attribute: brightness
+                    below: 13  # 13/255 ~= 5%
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id: light.rouve_bedside
+                data:
+                  profile: low_shelly_duo
+          # the hallway reaches the nursery, so it stays off entirely while she's asleep:
+          # "Hallway Light On At Julia's Wake-up Time" is what turns it on
+          - if:
+              - condition: state
+                entity_id: input_boolean.baby_sleep_mode
+                state: "off"
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity_id:
+                      - light.hallway
+                    state: "off"
+                  - condition: numeric_state
+                    entity_id: light.hallway
+                    attribute: brightness
+                    below: 13  # 13/255 ~= 5%
+            then:
+              - action: light.turn_on
+                target:
+                  entity_id:
+                    - light.hallway
+                data:
+                  profile: low_tp_link_rgb
+          - if:
+              - condition: or
+                conditions:
+                  - condition: state
+                    entity_id:
+                      - light.foyer
+                    state: "off"
+                  - condition: numeric_state
+                    entity_id: light.foyer
+                    attribute: brightness
+                    below: 13  # 13/255 ~= 5%
+            then:
               - action: light.turn_on
                 target:
                   entity_id:
                     - light.foyer
                 data:
                   profile: low_tp_link_rgb
-              - delay:
-                  minutes: 1
-              # these script calls don't block/wait, so the transitions will start at almost the same time
-              # https://www.home-assistant.io/integrations/script/#waiting-for-script-to-complete
+          - delay:
+              minutes: 1
+          # these script calls don't block/wait, so the transitions will start at almost the same time
+          # https://www.home-assistant.io/integrations/script/#waiting-for-script-to-complete
+          - action: script.turn_on
+            target:
+              entity_id: script.fade_light
+            data:
+              variables:
+                light: light.pieter_bedside
+                target_brightness_pct: 40
+                transition_duration: 120
+          - action: script.turn_on
+            target:
+              entity_id: script.fade_light
+            data:
+              variables:
+                light: light.rouve_bedside
+                target_brightness_pct: 40
+                transition_duration: 120
+          # the hallway reaches the nursery, so while she's asleep "Hallway Light On At Julia's
+          # Wake-up Time" runs this fade at her wake-up time instead.
+          # the foyer is far enough away to not need the guard
+          - if:
+              - condition: state
+                entity_id: input_boolean.baby_sleep_mode
+                state: "off"
+            then:
               - action: script.turn_on
                 target:
                   entity_id: script.fade_light
                 data:
                   variables:
-                    light: light.pieter_bedside
-                    target_brightness_pct: 40
-                    transition_duration: 120
-              - action: script.turn_on
-                target:
-                  entity_id: script.fade_light
-                data:
-                  variables:
-                    light: light.rouve_bedside
-                    target_brightness_pct: 40
-                    transition_duration: 120
-              # the hallway reaches the nursery, so while she's asleep it stays at the 1% set
-              # above and "Julia's Wake-up Time" runs this fade at her wake-up time instead.
-              # the foyer is far enough away to not need the guard
-              - if:
-                  - condition: state
-                    entity_id: input_boolean.baby_sleep_mode
-                    state: "off"
-                then:
-                  - action: script.turn_on
-                    target:
-                      entity_id: script.fade_light
-                    data:
-                      variables:
-                        light: light.hallway
-                        target_brightness_pct: 60
-                        transition_duration: 120
-              - action: script.turn_on
-                target:
-                  entity_id: script.fade_light
-                data:
-                  variables:
-                    light: light.foyer
+                    light: light.hallway
                     target_brightness_pct: 60
                     transition_duration: 120
-            else:
-              - action: light.turn_on
-                target:
-                  entity_id: light.pieter_bedside
-                data:
-                  profile: normal_main_bedroom_bedlamps
-              - action: light.turn_on
-                target:
-                  entity_id: light.rouve_bedside
-                data:
-                  profile: normal_main_bedroom_bedlamps
-              - action: light.turn_on
-                target:
-                  entity_id: light.foyer
-                data:
-                  profile: normal_tp_link_rgb
-              # as above. deliberately no else: while she's asleep the hallway is left
-              # as it is rather than switched on dim
-              - if:
-                  - condition: state
-                    entity_id: input_boolean.baby_sleep_mode
-                    state: "off"
-                then:
-                  - action: light.turn_on
-                    target:
-                      entity_id: light.hallway
-                    data:
-                      profile: normal_tp_link_rgb
+          - action: script.turn_on
+            target:
+              entity_id: script.fade_light
+            data:
+              variables:
+                light: light.foyer
+                target_brightness_pct: 60
+                transition_duration: 120
 
   # the morning routine leaves the hallway off while she's asleep, because at normal
   # brightness it reaches the nursery through her door. this is what turns it on instead.
@@ -1541,11 +1507,20 @@ automation:
               {% set baby_wake_up_time = states('input_datetime.baby_wake_up_time') | today_at %}
               {{ our_wake_up_time <= now() <= baby_wake_up_time }}
     actions:
-      - action: light.turn_on
+      # a night light's timer that's still running would switch it off during the fade
+      - action: timer.cancel
         target:
-          entity_id: light.hallway
+          entity_id: timer.hallway_timer
+      # slow at her wake-up time, because we may still be asleep, and quick if she's up early
+      - action: script.turn_on
+        target:
+          entity_id: script.fade_light
         data:
-          profile: normal_tp_link_rgb
+          variables:
+            light: light.hallway
+            initial_profile: low_tp_link_rgb
+            target_brightness_pct: 60
+            transition_duration: "{{ 120 if trigger.id == 'wake_up_time' else 5 }}"
 
   - alias: "Wake-up Lights"
     id: "ca60418c-1870-4c55-845d-4d5eba9aea52"
@@ -1596,21 +1571,30 @@ automation:
       - condition: state
         entity_id: light.main_bedroom_group
         state: "on"
-      - action: light.turn_on
+      # quick, because we're already up
+      - action: script.turn_on
         target:
-          entity_id: light.hallway
+          entity_id: script.fade_light
         data:
-          profile: normal_tp_link_rgb
+          variables:
+            light: light.hallway
+            initial_profile: low_tp_link_rgb
+            target_brightness_pct: 60
+            transition_duration: 5
       # the foyer is atmosphere rather than seeing where you're going, so it only joins in
       # before sunrise – and only ever after the hallway, never on its own
       - condition: state
         entity_id: binary_sensor.daytime
         state: "off"
-      - action: light.turn_on
+      - action: script.turn_on
         target:
-          entity_id: light.foyer
+          entity_id: script.fade_light
         data:
-          profile: normal_tp_link_rgb
+          variables:
+            light: light.foyer
+            initial_profile: low_tp_link_rgb
+            target_brightness_pct: 60
+            transition_duration: 5
 
   # set up automation on device to immediately update the sensors
   - alias: "Switch Off Bedlamp When Plugging In Phone"

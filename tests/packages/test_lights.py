@@ -1,4 +1,4 @@
-"""script.fade_light in home_assistant/packages/lights.yaml."""
+"""script.fade_light and the morning lights in home_assistant/packages/lights.yaml."""
 
 from datetime import timedelta
 
@@ -247,3 +247,214 @@ async def test_a_lit_light_keeps_its_brightness_when_given_a_profile(
     assert brightness[0] == 77
     assert brightness == sorted(brightness)
     assert brightness[-1] == 153
+
+
+MORNING_ROUTINE ="5486f6f9-da52-4cf0-8a23-e54f40a80721"
+HALLWAY_FOR_JULIA = "510b85e2-2d20-4401-9087-33903943854f"
+NORMAL_LIGHTS = "36373097-6fba-45ae-9888-d88b668b997d"
+TIMER_EXPIRES = "23c86717-220f-4d56-b67c-d19e2f171836"
+KITCHEN = "light.kitchen_counter"
+SCULLERY = "light.scullery_counter"
+PIETER = "light.pieter_bedside"
+ROUVE = "light.rouve_bedside"
+# the brightness of the profiles these automations use
+PROFILES = {"low_shelly_duo": 3, "low_tp_link_rgb": 3}
+BED_LAMP_TARGET = 102
+CEILING_TARGET = 153
+
+
+@pytest.fixture
+async def morning(hass, freezer, scripts, setup_domain, setup_automation):
+    """Both automations with both wake-up times at 06:15, and a log of each light's brightness."""
+    levels = {}
+    profiles = {}
+
+    @callback
+    def turn_off(call):
+        entity_ids = call.data["entity_id"]
+        for entity_id in [entity_ids] if isinstance(entity_ids, str) else entity_ids:
+            hass.states.async_set(entity_id, "off")
+            levels.setdefault(entity_id, []).append(0)
+
+    @callback
+    def turn_on(call):
+        # a snap to a normal profile isn't in PROFILES, so it fails here
+        brightness = call.data.get("brightness") or PROFILES[call.data["profile"]]
+        for entity_id in call.data["entity_id"]:
+            hass.states.async_set(entity_id, "on", {"brightness": brightness})
+            levels.setdefault(entity_id, []).append(brightness)
+            if "profile" in call.data:
+                # how many levels were set before this one
+                profiles.setdefault(entity_id, []).append(
+                    (len(levels[entity_id]) - 1, call.data["profile"])
+                )
+
+    async def _run(
+        lights=None, sleep_mode="on", julia="06:15:00", seconds=240, timers=(), extra=()
+    ):
+        hass.services.async_register("light", "turn_on", turn_on)
+        hass.services.async_register("light", "turn_off", turn_off)
+        await setup_domain("lights", "timer")
+        async_mock_service(hass, "scene", "turn_on")
+        for entity_id in (PIETER, ROUVE, LIGHT, OTHER_LIGHT):
+            brightness = (lights or {}).get(entity_id, 0)
+            hass.states.async_set(
+                entity_id, "on" if brightness else "off", {"brightness": brightness or None}
+            )
+        for name, at in (("wake_up_time", "06:15:00"), ("baby_wake_up_time", julia)):
+            hour, minute, second = map(int, at.split(":"))
+            hass.states.async_set(
+                f"input_datetime.{name}",
+                at,
+                # the time trigger reads these rather than the state
+                {
+                    "has_date": False,
+                    "has_time": True,
+                    "hour": hour,
+                    "minute": minute,
+                    "second": second,
+                },
+            )
+        hass.states.async_set("binary_sensor.wake_up_routine_day", "on")
+        hass.states.async_set("input_boolean.skip_next_wake_up_time", "off")
+        hass.states.async_set("input_boolean.baby_sleep_mode", sleep_mode)
+        before = dt_util.now().replace(hour=6, minute=14, second=58, microsecond=0)
+        freezer.move_to(before + timedelta(days=1))
+        await setup_automation(
+            "lights", MORNING_ROUTINE, HALLWAY_FOR_JULIA, TIMER_EXPIRES, *extra
+        )
+        for light in timers:
+            await start_timer(light)
+        await tick(seconds)
+        return levels
+
+    async def start_timer(light):
+        await hass.services.async_call(
+            "timer",
+            "start",
+            {"entity_id": light.replace("light.", "timer.") + "_timer"},
+            blocking=True,
+        )
+
+    async def tick(seconds):
+        for _ in range(seconds):
+            freezer.tick(timedelta(seconds=1))
+            async_fire_time_changed(hass)
+            for _ in range(5):
+                await start_running()
+
+    _run.tick = tick
+    _run.start_timer = start_timer
+    _run.profiles = profiles
+    yield _run
+    # their time triggers re-arm for the next day, which counts as a leftover timer
+    await hass.services.async_call(
+        "automation", "turn_off", {"entity_id": "all"}, blocking=True
+    )
+
+
+def assert_faded_in(levels, target):
+    assert levels[0] == 3
+    assert levels[-1] == target
+    assert levels == sorted(levels)
+    assert max(b - a for a, b in zip(levels, levels[1:])) <= 5
+
+
+async def test_every_light_fades_in_when_both_wake_up_times_are_the_same(morning):
+    """The hallway coming on for Julia used to make the bed lamps skip their fade."""
+    levels = await morning()
+
+    assert_faded_in(levels[PIETER], BED_LAMP_TARGET)
+    assert_faded_in(levels[ROUVE], BED_LAMP_TARGET)
+    assert_faded_in(levels[LIGHT], CEILING_TARGET)
+    assert_faded_in(levels[OTHER_LIGHT], CEILING_TARGET)
+
+
+async def test_lights_already_on_dont_stop_the_others_fading_in(morning):
+    levels = await morning(
+        {PIETER: BED_LAMP_TARGET, LIGHT: CEILING_TARGET, OTHER_LIGHT: CEILING_TARGET}
+    )
+
+    assert_faded_in(levels[ROUVE], BED_LAMP_TARGET)
+    # already at their targets, so they never dip
+    assert set(levels[PIETER]) == {BED_LAMP_TARGET}
+    assert set(levels[LIGHT]) == {CEILING_TARGET}
+    assert set(levels[OTHER_LIGHT]) == {CEILING_TARGET}
+
+
+async def test_the_hallway_stays_off_until_julias_later_wake_up_time(morning):
+    levels = await morning(julia="07:00:00")
+
+    assert_faded_in(levels[PIETER], BED_LAMP_TARGET)
+    assert LIGHT not in levels
+
+
+async def test_the_hallway_fades_in_quickly_when_julia_is_up_early(hass, morning):
+    levels = await morning(julia="07:00:00")
+
+    hass.states.async_set("input_boolean.baby_sleep_mode", "off")
+    await morning.tick(12)
+
+    assert levels[LIGHT][0] == 3
+    assert levels[LIGHT][-1] == CEILING_TARGET
+    assert len(levels[LIGHT]) > 2
+
+
+NIGHT_LIGHT = 3
+
+
+async def test_a_running_night_light_timer_doesnt_stop_the_morning_lights(morning):
+    """Motion shortly before 06:15 used to switch the foyer off again during its fade."""
+    night_lights = (OTHER_LIGHT, KITCHEN, SCULLERY, LIGHT)
+    levels = await morning(
+        {light: NIGHT_LIGHT for light in night_lights},
+        sleep_mode="off",
+        julia="07:00:00",
+        timers=night_lights,
+    )
+
+    assert_faded_in(levels[OTHER_LIGHT], CEILING_TARGET)
+    assert_faded_in(levels[LIGHT], CEILING_TARGET)
+    # the scene is mocked, so nothing touches these unless their timers run out
+    assert KITCHEN not in levels
+    assert SCULLERY not in levels
+
+
+async def test_the_hallway_timer_doesnt_stop_julias_fade(morning):
+    levels = await morning({LIGHT: NIGHT_LIGHT}, timers=(LIGHT,))
+
+    assert_faded_in(levels[LIGHT], CEILING_TARGET)
+
+
+async def test_the_hallway_night_light_still_goes_off_while_julia_sleeps(morning):
+    levels = await morning({LIGHT: NIGHT_LIGHT}, julia="07:00:00", timers=(LIGHT,))
+
+    assert levels[LIGHT] == [0]
+
+
+async def test_a_red_night_light_turns_white_before_it_fades(morning):
+    await morning({LIGHT: NIGHT_LIGHT, OTHER_LIGHT: NIGHT_LIGHT})
+
+    # the white profile is the very first thing either light gets
+    assert morning.profiles[LIGHT] == [(0, "low_tp_link_rgb")]
+    assert morning.profiles[OTHER_LIGHT] == [(0, "low_tp_link_rgb")]
+
+
+async def test_a_running_timer_doesnt_stop_the_normal_lights(hass, morning):
+    levels = await morning(julia="07:00:00", extra=(NORMAL_LIGHTS,))
+    night_lights = (KITCHEN, SCULLERY, LIGHT)
+    for light in night_lights:
+        hass.states.async_set(light, "on", {"brightness": NIGHT_LIGHT})
+        await morning.start_timer(light)
+
+    await hass.services.async_call(
+        "automation",
+        "trigger",
+        {"entity_id": "automation.normal_lights_on_while_home", "skip_condition": True},
+    )
+    await morning.tick(200)
+
+    assert levels[LIGHT][-1] == CEILING_TARGET
+    assert 0 not in levels[LIGHT]
+    assert KITCHEN not in levels
+    assert SCULLERY not in levels

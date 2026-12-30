@@ -440,7 +440,9 @@ async def test_a_red_night_light_turns_white_before_it_fades(morning):
     assert morning.profiles[OTHER_LIGHT] == [(0, "low_tp_link_rgb")]
 
 
-async def test_a_running_timer_doesnt_stop_the_normal_lights(hass, morning):
+async def test_a_running_timer_doesnt_stop_the_normal_lights(hass, morning, monkeypatch):
+    # this automation snaps the hallway to its normal profile on purpose
+    monkeypatch.setitem(PROFILES, "normal_tp_link_rgb", CEILING_TARGET)
     levels = await morning(julia="07:00:00", extra=(NORMAL_LIGHTS,))
     night_lights = (KITCHEN, SCULLERY, LIGHT)
     for light in night_lights:
@@ -454,7 +456,6 @@ async def test_a_running_timer_doesnt_stop_the_normal_lights(hass, morning):
     )
     await morning.tick(200)
 
-    assert levels[LIGHT][-1] == CEILING_TARGET
-    assert 0 not in levels[LIGHT]
+    assert levels[LIGHT] == [CEILING_TARGET]
     assert KITCHEN not in levels
     assert SCULLERY not in levels

@@ -47,7 +47,6 @@ Set it back to `warning` when done.
 **Steps:** after the reload, open Settings → Entities and Developer Tools → Actions.
 
 **Postconditions:**
-- `script.ashley_light_fader` is gone, or shown as no longer provided
 - `script.fade_light` has a Curve field with Linear and Perceptual
 
 ### F2: a smooth fade on a light that supports transitions

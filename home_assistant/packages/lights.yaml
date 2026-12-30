@@ -201,10 +201,6 @@ template:
 #       color_temp_kelvin, hs
 #       500-153 mireds (2000-6535 K)
 #       no transitions
-#   * switches shown as lights (backyard, front door, garage, living room lamp and fairy lights)
-#     and the raspberry pi led:
-#       onoff
-#       no transitions
 #
 # to list every light's details, paste this into developer tools → template (it skips groups):
 # {% for s in states.light | rejectattr('attributes.entity_id', 'defined') | sort(attribute='entity_id') %}

@@ -120,6 +120,16 @@ sensor:
     baseoid: 1.3.6.1.2.1.31.1.1.1.10.14  # 64-bit, eth4
     unit_of_measurement: octets
 
+  # the link speed eth4 negotiated, which caps how fast its counters can grow
+  - platform: snmp
+    name: snmp_wan_link_speed
+    unique_id: "990969b6-51c6-4838-8f16-2a1619df4646"
+    host: 192.168.0.1
+    community: !secret router_snmp_community
+    version: 2c
+    baseoid: 1.3.6.1.2.1.31.1.1.1.15.14  # ifHighSpeed, eth4
+    unit_of_measurement: Mbit/s
+
   # alternative: https://community.home-assistant.io/t/snmp-bandwidth-monitor-using-statistics/96684/82
   - platform: statistics
     name: 'Internet Traffic In'
@@ -432,3 +442,77 @@ automation:
           # test duration
           # if changed here, change it in "Detect When Extender Disconnected" too
           duration: "00:02:00"
+
+  # the meters ignore a drop but add the whole rise back to the true value, so a reading that
+  # briefly falls to an old value adds the difference as usage. this logs readings the link
+  # couldn't explain to a file that outlives the ha log, to see what the router returns before
+  # guarding against it. a glitch logs twice: going wrong and coming back.
+  # a guard built on these checks has one limit: if a bad old reading lasted more than about 3
+  # hours, it would take it for a genuine router reboot and accept it. that's because 3 hours
+  # at 100 Mbit/s is about 150 gb, roughly the size of a bad reading so far
+  - alias: "Log Implausible Internet Counter Readings"
+    id: "96ac1ec3-185b-4ee3-b6d5-556799918d51"
+    initial_state: true
+    triggers:
+      - trigger: state
+        entity_id:
+          - sensor.snmp_wan_in_64
+          - sensor.snmp_wan_out_64
+    conditions:
+      - condition: template
+        value_template: "{{ trigger.from_state is not none and trigger.from_state.state | is_number }}"
+      - condition: template
+        value_template: "{{ trigger.to_state.state | is_number }}"
+      - condition: template
+        value_template: >-
+          {# the router's gigabit port, if the link speed is unknown #}
+          {% set max_link_mbit_per_second = states('sensor.snmp_wan_link_speed') | float(1000) %}
+          {% set max_bytes_per_second = max_link_mbit_per_second / 8 * 1000000 %}
+          {% set previous = trigger.from_state.state | float %}
+          {% set current = trigger.to_state.state | float %}
+          {% set seconds = (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() %}
+          {# the most the link could have carried since the previous reading #}
+          {% set link_capacity = max_bytes_per_second * seconds %}
+          {% set dropped = current < previous %}
+          {# a counter restarted by a router reboot can't have counted more than the link carried #}
+          {% set too_high_for_a_restart = current > link_capacity %}
+          {% set rose_too_fast = current - previous > link_capacity %}
+          {% set implausible_drop = dropped and too_high_for_a_restart %}
+          {{ implausible_drop or rose_too_fast }}
+    mode: queued
+    actions:
+      - variables:
+          seconds: "{{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() | round(1) }}"
+          message: >-
+            {{ trigger.entity_id }} went from {{ trigger.from_state.state }} to {{ trigger.to_state.state }}
+            octets in {{ seconds }} s, on a {{ states('sensor.snmp_wan_link_speed') }} Mbit/s link
+      - action: notify.send_message
+        target:
+          entity_id: notify.internet_counter_readings_log
+        data:
+          message: "{{ message }}"
+      - action: system_log.write
+        data:
+          level: warning
+          logger: "homeassistant.components.automation.internet"
+          message: "{{ message }}"
+      # one notification, updated by each glitch, until it's dismissed. the history links show
+      # an hour either side of the glitch
+      - variables:
+          start_date: "{{ (trigger.to_state.last_changed - timedelta(hours=1)).isoformat() | urlencode }}"
+          end_date: "{{ (trigger.to_state.last_changed + timedelta(hours=1)).isoformat() | urlencode }}"
+          counters: "sensor.snmp_wan_in_64,sensor.snmp_wan_out_64"
+          meters: >-
+            sensor.daily_internet_usage_in_64,sensor.daily_internet_usage_out_64,sensor.monthly_internet_usage_in_64,sensor.monthly_internet_usage_out_64
+      - action: persistent_notification.create
+        data:
+          notification_id: internet_counter_glitch
+          title: "⚠️ Internet: Counter Glitch"
+          message: >-
+            At {{ as_local(trigger.to_state.last_changed).strftime('%-d %b %H:%M:%S') }}, {{ message }}.
+
+            - [Counter history](/history?entity_id={{ counters }}&start_date={{ start_date }}&end_date={{ end_date }})
+            - [Meter history](/history?entity_id={{ meters }}&start_date={{ start_date }}&end_date={{ end_date }})
+            - [Statistics](/developer-tools/statistics), to correct a spike in the meters
+
+            The internet counter readings log has the full sequence.

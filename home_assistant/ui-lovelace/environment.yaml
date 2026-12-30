@@ -1746,11 +1746,17 @@ cards:
   - type: vertical-stack
     title: Strand Beach
     cards:
-      - type: picture-entity
-        entity: camera.strand_beach_webcam
+      - type: picture-glance
+        camera_image: camera.strand_beach_webcam
         camera_view: live
-        show_name: false
-        show_state: false
+        entities:
+          # tap for the reason the last capture failed
+          - binary_sensor.strand_beach_webcam_problem
+      - type: markdown
+        content: >
+          **[BEACH WEBCAM](https://www.youtube.com/@KeytoCapeTown/streams)**
+
+          **[WINDY.COM](https://www.windy.com/-34.180/18.479/ecmwfWaves/waves?-34.275,18.649,11)**
       # uix only attaches to this card inside a swipe-card
       - type: custom:swipe-card
         cards:
@@ -1868,11 +1874,6 @@ cards:
                 name: Current Direction
               - entity: sensor.stormglass_simon_s_town_current_speed
                 name: Current Speed
-      - type: markdown
-        content: >
-          **[BEACH WEBCAM](https://www.youtube.com/@KeytoCapeTown/streams)**
-
-          **[WINDY.COM](https://www.windy.com/-34.180/18.479/ecmwfWaves/waves?-34.275,18.649,11)**
   - type: vertical-stack
     title: Fire
     cards:

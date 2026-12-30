@@ -262,6 +262,28 @@ template:
         attributes:
           bearing: "{{ bearing }}"
 
+  # strand_beach_webcam_still.sh reports every run from the docker host
+  # curl -s -X POST http://<host>:<port>/api/webhook/strand_beach_webcam_capture --data-urlencode 'status=<ok/no_stream/bot_detected/error>' --data-urlencode 'reason=<text>'
+  - triggers:
+      - trigger: webhook
+        webhook_id: strand_beach_webcam_capture
+        local_only: true
+        allowed_methods:
+          - POST
+    binary_sensor:
+      - name: "Strand Beach Webcam Problem"
+        unique_id: "54bc2231-af75-4024-ac37-0f8216a1383a"
+        device_class: problem
+        state: "{{ trigger.data.status | default('error') != 'ok' }}"
+        attributes:
+          status: "{{ trigger.data.status | default('error') }}"
+          reason: "{{ trigger.data.reason | default('') }}"
+          # failed runs in a row, as one missing stream is usually a restart between video ids
+          failures: >-
+            {% set status = trigger.data.status | default('error') %}
+            {% set previous = this.attributes.get('failures', 0) | int(0) %}
+            {{ 0 if status == 'ok' else previous + 1 }}
+
 rest:
   - resource: "https://api.stormglass.io/v2/weather/point"
     headers:

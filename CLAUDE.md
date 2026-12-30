@@ -40,7 +40,7 @@ Key packages:
 |---|---|
 | `home.yaml` | Human-facing routines: presence, wake-up/bedtime, sleep mode, guest/contractor modes |
 | `devices.yaml` | Device/system health: battery levels, connectivity, availability, maintenance reminders |
-| `lights.yaml` + `light_fader.yaml` | Light groups, motion triggers, gradual fading |
+| `lights.yaml` | Light groups, motion triggers, gradual fading |
 | `surveillance.yaml` | Cameras, motion detection/recording, snapshot gallery, doorbell motion tracking |
 | `access.yaml` | Gates, garage doors, doorbell, cover timers/alerts, cabinet-opened |
 | `safety.yaml` | Water and smoke detection, smoke detector testing reminders |

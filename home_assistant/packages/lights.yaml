@@ -175,25 +175,41 @@ template:
 # https://developers.home-assistant.io/docs/core/entity/light#color-modes
 # https://docs.google.com/document/d/1dKHC0RpkIaUknPdXAXND3EDOuK1YGLlVsgABEkvwz4Q/edit
 #
-# colour modes by brand/model:
-#   * tp-link lb130:
+# colour modes by brand/model, and whether ha says the light supports transitions
+# (bit 32 of supported_features, which fade_light reads to choose its step size):
+#   * tp-link lb130 (hallway, foyer):
 #       color_temp_kelvin, hs
 #       400-111 mireds (2500-9000 K)
-#   * shelly duo:
+#       transitions
+#   * shelly duo (pieter's and rouvé's bedside lamps):
 #       color_temp_kelvin
 #       370-153 mireds (2700-6500 K)
-#   * shelly duo rgbw:
+#       transitions
+#   * shelly duo rgbw, shown in ha as shelly bulb rgbw (dining room, music room, office):
 #       color_temp_kelvin, rgb
 #       333-153 mireds (3000-6500 K)
-#   * shelly rgbw2:
+#       transitions
+#   * shelly rgbw2 (kitchen and scullery counters):
 #       rgbw
 #       (no color_temp_kelvin)
-#   * magic home (corner lights):
+#       transitions
+#   * magic home, shown in ha as zengge addressable v3 (corner lights):
 #       rgb
 #       (no color_temp_kelvin)
-#   * yeelight (xiaomi mi):
+#       transitions
+#   * yeelight (xiaomi mi) mjctd02yl (bedroom bedlamp):
 #       color_temp_kelvin, hs
 #       500-153 mireds (2000-6535 K)
+#       no transitions
+#   * switches shown as lights (backyard, front door, garage, living room lamp and fairy lights)
+#     and the raspberry pi led:
+#       onoff
+#       no transitions
+#
+# to list every light's details, paste this into developer tools → template (it skips groups):
+# {% for s in states.light | rejectattr('attributes.entity_id', 'defined') | sort(attribute='entity_id') %}
+# {{ s.entity_id }}: {{ device_attr(s.entity_id, 'manufacturer') }} {{ device_attr(s.entity_id, 'model') }}, transition: {{ 'yes' if (s.attributes.supported_features | int(0)) | bitwise_and(32) else 'no' }}, modes: {{ (s.attributes.supported_color_modes or []) | join(', ') }}, kelvin: {{ s.attributes.min_color_temp_kelvin }}–{{ s.attributes.max_color_temp_kelvin }}
+# {% endfor %}
 
 # https://company235.com/tools/colour/cie.html
 # https://hslpicker.com/#ff4d00
@@ -558,7 +574,7 @@ script:
               domain: light
       initial_profile:
         name: Initial Light Profile
-        description: "The light profile to turn the light on with"
+        description: "The light profile to apply first. A light that is on keeps its brightness and takes the rest of the profile"
         example: "normal_tp_link_rgb"
         selector:
           text:
@@ -590,9 +606,23 @@ script:
             step: 1
             mode: slider
             unit_of_measurement: "s"
+      curve:
+        name: Curve
+        description: "Linear changes the brightness evenly, perceptual changes how bright it looks evenly"
+        example: "perceptual"
+        default: linear
+        selector:
+          select:
+            options:
+              - label: Linear
+                value: linear
+              - label: Perceptual
+                value: perceptual
     mode: parallel
     sequence:
-      # stops any fade already running on this light, so the newest one wins
+      # stops any fade already running on this light, so the newest one wins. a fade only
+      # hears this while it waits between steps, so one that is sending a step misses it
+      # and carries on, and the newer fade then stops as if the light was changed by hand
       - event: fade_light_started
         event_data:
           light: "{{ light }}"
@@ -601,11 +631,14 @@ script:
               - condition: template
                 value_template: "{{ initial_profile is defined }}"
             sequence:
+              # a light that is on fades from where it is, so the brightness sent with the
+              # profile replaces the profile's own and the light only takes its colour
+              - variables:
+                  before: "{{ state_attr(light, 'brightness') or 0 }}"
               - action: light.turn_on
                 target:
                   entity_id: "{{ light }}"
-                data:
-                  profile: "{{ initial_profile }}"
+                data: "{{ {'profile': initial_profile, 'brightness': before} if before > 0 else {'profile': initial_profile} }}"
               - wait_template: "{{ is_state(light, 'on') }}"
                 timeout: "00:00:10"
                 continue_on_timeout: false
@@ -618,19 +651,57 @@ script:
           # the reported one, so a lagging, rounding or on/off-only light can't stall the loop
           start: "{{ state_attr(light, 'brightness') or 0 }}"
           target: "{{ (target_brightness_pct * 255 / 100) | round(0) }}"
-          # one step per brightness unit, but at most two a second
-          steps: "{{ [[(target - start) | abs, (transition_duration * 2) | int] | min, 1] | max }}"
-          delay: "{{ (transition_duration * 1000 / steps) | round(0) }}"
+          # how bright a light looks goes roughly with its brightness to the power 1/2.2.
+          # the perceptual curve changes how bright it looks by the same amount each step,
+          # and the linear curve changes its brightness by the same amount each step
+          curve: "{{ curve | default('linear') }}"
+          gamma: "{{ 2.2 if curve == 'perceptual' else 1 }}"
+          start_level: "{{ (start / 255) ** (1 / gamma) }}"
+          target_level: "{{ (target / 255) ** (1 / gamma) }}"
+          # a light that supports transitions fades by itself between steps, and a few
+          # long steps look smoother than many short ones, so it gets a step every 5 sec
+          supports_transition: "{{ (state_attr(light, 'supported_features') | int(0)) | bitwise_and(32) > 0 }}"
+          interval: "{{ 5 if supports_transition else 0.5 }}"
+          # at most one step per brightness unit
+          steps: "{{ [[(target - start) | abs, (transition_duration / interval) | int] | min, 1] | max }}"
+          spacing: "{{ transition_duration / steps }}"
+          # each step is sent one spacing early, so its transition ends when the step is due
+          lead: "{{ spacing if supports_transition else 0 }}"
+          started: "{{ as_timestamp(now()) }}"
       - action: system_log.write
         data:
-          message: "start: {{ start }}, target: {{ target }}, steps: {{ steps }}, delay: {{ delay }} ms"
+          message: "start: {{ start }}, target: {{ target }}, curve: {{ curve }}, gamma: {{ gamma }}, steps: {{ steps }}, spacing: {{ spacing }} s, lead: {{ lead }} s"
           level: debug
           logger: "homeassistant.components.script"
       - repeat:
           count: "{{ steps }}"
           sequence:
+            # each step is timed from the start, so a slow call doesn't stretch the fade
             - variables:
-                previous: "{{ (start + (target - start) * (repeat.index - 1) / steps) | round(0) }}"
+                remaining: "{{ started + spacing * repeat.index - lead - as_timestamp(now()) }}"
+            - if:
+                - condition: template
+                  value_template: "{{ remaining > 0 }}"
+              then:
+                - wait_for_trigger:
+                    - trigger: event
+                      event_type: fade_light_started
+                      event_data:
+                        light: "{{ light }}"
+                  timeout:
+                    milliseconds: "{{ (remaining * 1000) | int }}"
+                - if:
+                    - condition: template
+                      value_template: "{{ wait.trigger is not none }}"
+                  then:
+                    - stop: "A newer fade started on {{ light }}"
+            - variables:
+                previous: "{{ (255 * (start_level + (target_level - start_level) * ((repeat.index - 1) / steps)) ** gamma) | round(0) }}"
+                # the share is worked out first, so the last step is exactly on the target. a level
+                # just below 0 from rounding would make the perceptual curve's power a complex number
+                eased: "{{ (255 * (start_level + (target_level - start_level) * (repeat.index / steps)) ** gamma) | round(0) }}"
+                # only the last step may turn the light off
+                brightness: "{{ 1 if eased == 0 and repeat.index < steps else eased }}"
                 current: "{{ state_attr(light, 'brightness') or 0 }}"
             # stop if someone changed the light by hand. a light that reports late is still
             # somewhere between the start and the last step, so only leaving that path counts
@@ -648,21 +719,9 @@ script:
               target:
                 entity_id: "{{ light }}"
               data:
-                brightness: "{{ (start + (target - start) * repeat.index / steps) | round(0) }}"
-                # if a bulb does support short transitions, use that to fill the gap until the next update
-                transition: "{{ delay / 1000 }}"
-            - wait_for_trigger:
-                - trigger: event
-                  event_type: fade_light_started
-                  event_data:
-                    light: "{{ light }}"
-              timeout:
-                milliseconds: "{{ delay }}"
-            - if:
-                - condition: template
-                  value_template: "{{ wait.trigger is not none }}"
-              then:
-                - stop: "a newer fade started on {{ light }}"
+                brightness: "{{ brightness }}"
+                # ha drops a transition the light doesn't support
+                transition: "{{ lead }}"
             - action: system_log.write
               data:
                 message: "brightness: {{ state_attr(light, 'brightness') or 0 }} (index: {{ repeat.index }})"

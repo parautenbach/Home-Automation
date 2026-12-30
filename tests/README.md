@@ -21,6 +21,7 @@ tests/
   packages/test_safety.py                  # home_assistant/packages/safety.yaml
   fixtures/safety/smoke_escalation.yaml    # contracts, mirrored the same way
   manual_smoke_escalation.md               # what can't be automated
+  manual_light_fades.md                    # what can't be automated
 ```
 
 The split is the rule for where new shared code goes: if it needs a live `hass`

@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 from homeassistant.core import callback
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant.common import (
     async_fire_time_changed,
     async_mock_service,
@@ -73,27 +74,25 @@ async def run_until(hass, freezer, done, max_ticks=1000):
 
 
 async def fade(hass, freezer, target_pct, duration):
+    """Run a whole fade and return how many seconds it took."""
+    started = dt_util.utcnow()
     call = start_fade(hass, target_pct, duration)
     await run_until(hass, freezer, call.done)
     await call
+    return (dt_util.utcnow() - started).total_seconds()
 
 
 def for_light(calls, light=LIGHT):
     return [call for call in calls if light in call.data["entity_id"]]
 
 
-def total_seconds(calls):
-    """Each step's transition matches the wait that follows it, so they add up to the fade."""
-    return sum(call.data["transition"] for call in calls)
-
-
 async def test_fading_off_over_60_s_takes_60_s(hass, freezer, turn_ons):
     """60% over 60 s used to round to 1% every 500 ms and finish in 30 s."""
     hass.states.async_set(LIGHT, "on", {"brightness": 153})
 
-    await fade(hass, freezer, target_pct=0, duration=60)
+    seconds = await fade(hass, freezer, target_pct=0, duration=60)
 
-    assert abs(total_seconds(turn_ons) - 60) <= 1
+    assert abs(seconds - 60) <= 2
     brightness = [call.data["brightness"] for call in turn_ons]
     assert len(brightness) == 120
     assert brightness[-1] == 0
@@ -104,9 +103,9 @@ async def test_fading_off_over_60_s_takes_60_s(hass, freezer, turn_ons):
 async def test_fading_up_from_off_ends_exactly_on_target(hass, freezer, turn_ons):
     hass.states.async_set(LIGHT, "off")
 
-    await fade(hass, freezer, target_pct=60, duration=120)
+    seconds = await fade(hass, freezer, target_pct=60, duration=120)
 
-    assert abs(total_seconds(turn_ons) - 120) <= 1
+    assert abs(seconds - 120) <= 2
     # 153 units over 120 s fits under the two-a-second cap
     assert len(turn_ons) == 153
     assert hass.states.get(LIGHT).attributes["brightness"] == 153
@@ -172,3 +171,79 @@ async def test_a_newer_fade_on_the_same_light_takes_over(hass, freezer, turn_ons
     await run_until(hass, freezer, other.done)
     await other
     assert hass.states.get(OTHER_LIGHT).attributes["brightness"] == 255
+
+
+@pytest.mark.parametrize("start", [153, 255, 200, 77])
+async def test_a_perceptual_fade_to_off_ends_off(hass, freezer, turn_ons, start):
+    """Rounding left the last level just below 0, and 2.2 as its power made it complex."""
+    hass.states.async_set(LIGHT, "on", {"brightness": start, "supported_features": 32})
+    call = hass.async_create_task(
+        hass.services.async_call(
+            "script",
+            "fade_light",
+            {
+                "light": LIGHT,
+                "target_brightness_pct": 0,
+                "transition_duration": 30,
+                "curve": "perceptual",
+            },
+            blocking=True,
+        )
+    )
+    await run_until(hass, freezer, call.done)
+    await call
+
+    brightness = [call.data["brightness"] for call in turn_ons]
+    assert brightness == sorted(brightness, reverse=True)
+    assert 0 not in brightness[:-1]
+    assert hass.states.get(LIGHT).state == "off"
+
+
+async def test_a_light_that_supports_transitions_gets_a_step_every_5_s(
+    hass, freezer, turn_ons
+):
+    hass.states.async_set(LIGHT, "on", {"brightness": 25, "supported_features": 32})
+    started = dt_util.utcnow()
+    sent = []
+    hass.bus.async_listen(
+        "call_service",
+        lambda event: sent.append(event.time_fired) if event.data["service"] == "turn_on" else None,
+    )
+    call = start_fade(hass, 60, 60)
+    await run_until(hass, freezer, call.done)
+    await call
+
+    # each step is sent a step early with a transition as long as the step
+    assert [call.data["transition"] for call in turn_ons] == [5] * 12
+    assert turn_ons[-1].data["brightness"] == 153
+    # timed from the start, so the clock's 1 s ticks don't add up
+    assert [(b - a).total_seconds() for a, b in zip(sent[1:], sent[2:])] == [5] * 10
+    assert abs((sent[-1] - started).total_seconds() - 55) <= 1
+
+
+async def test_a_lit_light_keeps_its_brightness_when_given_a_profile(
+    hass, freezer, turn_ons
+):
+    """A profile used to snap a light at 30% down to 1% before it faded back up."""
+    hass.states.async_set(LIGHT, "on", {"brightness": 77})
+    call = hass.async_create_task(
+        hass.services.async_call(
+            "script",
+            "fade_light",
+            {
+                "light": LIGHT,
+                "initial_profile": "low_tp_link_rgb",
+                "target_brightness_pct": 60,
+                "transition_duration": 10,
+            },
+            blocking=True,
+        )
+    )
+    await run_until(hass, freezer, call.done)
+    await call
+
+    assert turn_ons[0].data["profile"] == "low_tp_link_rgb"
+    brightness = [call.data["brightness"] for call in turn_ons]
+    assert brightness[0] == 77
+    assert brightness == sorted(brightness)
+    assert brightness[-1] == 153

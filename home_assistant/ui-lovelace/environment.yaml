@@ -1295,6 +1295,7 @@ cards:
             type: 'bullets'
         cards:
           - type: statistics-graph
+            title: Daily Temperature
             entities:
               - entity: sensor.office_temperature
                 name: Living Room
@@ -1313,7 +1314,68 @@ cards:
             chart_type: line
             stat_types:
               - mean
+          # statistics-graph can't use the mean for one entity and the max for another.
+          # the raw station sensors are used because the filtered km/h ones have no state_class,
+          # so home assistant keeps no long-term statistics for them.
+          - type: custom:apexcharts-card
+            # the states, under the chart and centred, are the legend, as on the solar charts.
+            header:
+              position: bottom
+              states_align: center
+              mode: compact
+              colorize_states: false
+            uix:
+              style: |
+                ha-card {
+                  --apexcharts-card-header-font-size: var(--ha-font-size-s);
+                  --apexcharts-card-header-state-font-size: 1em;
+                }
+            # the header is the legend below the chart, so the chart draws the title, sized like the
+            # titles of the cards next to it.
+            apex_config:
+              title:
+                text: Daily Wind
+                # moved in from the card's edge, to where the other cards have their titles.
+                offsetX: 6
+                offsetY: 16
+                style:
+                  fontFamily: Roboto, Noto, sans-serif
+                  fontSize: 24px
+                  fontWeight: normal
+            graph_span: 30d
+            span:
+              end: day
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config:
+                  title:
+                    text: km/h
+            series:
+              - entity: sensor.weather_station_wind_speed_sustained
+                name: Average Speed
+                color: var(--custom-color-blue)
+                unit: km/h
+                # the station reports m/s, and 1 m/s is 3.6 km/h. days without data stay empty.
+                transform: "return x === null ? null : x * 3.6;"
+                stroke_width: 2
+                statistics:
+                  type: mean
+                  period: day
+                  align: start
+              - entity: sensor.weather_station_wind_speed_gust
+                name: Strongest Gust
+                color: var(--custom-color-red)
+                unit: km/h
+                # the station reports m/s, and 1 m/s is 3.6 km/h. days without data stay empty.
+                transform: "return x === null ? null : x * 3.6;"
+                stroke_width: 2
+                statistics:
+                  type: max
+                  period: day
+                  align: start
           - type: statistics-graph
+            title: Daily Temperature Difference
             entities:
               - entity: sensor.temperature_difference
                 name: Temperature Difference

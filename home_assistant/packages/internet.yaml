@@ -155,6 +155,28 @@ template:
           {% else %}
             mdi:server-network-off
           {% endif %}
+  # uptimerobot calls this webhook from outside every 5 min, so a call that arrives proves ha
+  # can be reached through nabu casa. it doesn't prove that uptimerobot got the reply in time
+  - triggers:
+      - trigger: webhook
+        webhook_id: !secret remote_access_webhook_id
+        # the calls come from the internet
+        local_only: false
+        # uptimerobot's free plan only sends HEAD. without this, ha answers 200 but doesn't trigger
+        allowed_methods:
+          - HEAD
+    binary_sensor:
+      - name: "Remote Access"
+        unique_id: "ee490b75-5657-40a0-88a7-d57f9490b29e"
+        device_class: connectivity
+        state: "on"
+        # uptimerobot's 5 min interval, plus 2 min for a call that is sent or arrives late.
+        # it's less than two intervals, so a single missed call turns this off
+        auto_off:
+          minutes: 7
+        attributes:
+          # when the last call arrived, to compare with the times of uptimerobot's timeouts
+          last_check: "{{ now().isoformat() }}"
   # https://github.com/home-assistant/core/blob/dev/homeassistant/const.py#L571
   # background on the original delta-tracking approach this replaced:
   # https://community.home-assistant.io/t/snmp-bandwidth-monitor/7122

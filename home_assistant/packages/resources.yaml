@@ -21,8 +21,9 @@ homeassistant:
       icon: mdi:trending-up
     sensor.daily_solar_energy_consumption:
       state_class: total_increasing
+    # a total, so the statistics keep the share at the end of each day. nothing reads its sum.
     sensor.solar_energy_utilisation_today:
-      state_class: measurement
+      state_class: total
     sensor.daily_grid_feed_outage_time:
       state_class: total_increasing
     sensor.average_solar_energy_forecast_today:
